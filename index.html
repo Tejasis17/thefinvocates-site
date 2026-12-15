@@ -67,10 +67,37 @@
   .nav-item > a.nav-trigger::after {
     transition-timing-function: cubic-bezier(.22,.61,.36,1);
   }
+
+  /* ===== FLUID FIELD, DOODLES, PHILOSOPHY TEASER ===== */
+  html{ background: var(--paper); }
+  body{ background: transparent; }
+  #field{ position:fixed; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none; }
+  .impact{ background: transparent; }
+  .dd{ display:block; fill:none; stroke:var(--charcoal); stroke-width:1; stroke-linecap:round; stroke-linejoin:round; overflow:visible; }
+  .js .dd *{ stroke-dasharray:1; stroke-dashoffset:1; transition:stroke-dashoffset 2.6s cubic-bezier(.22,.61,.36,1); }
+  .js .dd *:nth-child(n+2){ transition-delay:.25s; }
+  .js .dd.seen *{ stroke-dashoffset:0; }
+  .scene{ width:100%; max-width:900px; margin:52px 0 0; }
+  .sprout{ width:92px; margin:4px 0 26px; }
+  .voice{ width:120px; margin:0 0 22px; }
+  .philo-tease{ border-bottom:1px solid var(--line); }
+  .tease{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:36px; }
+  .tease h2{ font-family:'Playfair Display',Georgia,serif; font-weight:700; font-size:clamp(2.6rem,7vw,4.6rem); line-height:1.1; margin:0 0 22px; }
+  .tease h2 span{ display:block; transition:transform .5s, color .5s; }
+  .tease h2 span:hover{ transform:translateY(-6px); }
+  .tease h2 span:nth-child(1):hover{ color:#23899a; }
+  .tease h2 span:nth-child(2):hover{ color:#6c63c7; }
+  .tease h2 span:nth-child(3):hover{ color:#c4577a; }
+  .tease p{ color:var(--charcoal); max-width:46ch; margin:0 0 26px; }
+  .tease .seep{ width:170px; }
+  @media (prefers-reduced-motion:reduce){ .js .dd *{ stroke-dashoffset:0 !important; transition:none; } }
 </style>
+<script>document.documentElement.classList.add("js")</script>
 
 </head>
 <body>
+
+<canvas id="field" aria-hidden="true"></canvas>
 
 <header class="site-header">
   <div class="wrap nav-row">
@@ -149,7 +176,15 @@
   </div>
 </div>
 
-      <div class="nav-item about-item">
+<div class="nav-item about-item">
+        <a href="philosophy.html" class="nav-trigger">Philosophy</a>
+        <div class="mega">
+          <p class="about-blurb">Moment. Mind. Memory. Why equality by structure shapes everything on this site.</p>
+          <a class="mega-all" href="philosophy.html"><span>Read the philosophy</span><span class="arrow">→</span></a>
+        </div>
+      </div>
+
+            <div class="nav-item about-item">
         <a href="about.html" class="nav-trigger">About</a>
         <div class="mega">
           <p class="about-blurb">Chakradhar Kale runs The Finvocates independently while working as a Compliance Trainee at a small finance bank and studying law at GLC Mumbai.</p>
@@ -187,6 +222,19 @@
         About the project
       </a>
     </div>
+    <svg class="dd scene" viewBox="0 0 900 200" aria-hidden="true">
+      <path stroke="#d9962b" d="M404 150A46 46 0 0 1 496 150"/>
+      <path stroke="#d9962b" d="M509 140L533 135M502 120L523 108M489 104L504 86M471 94L479 71M450 90V66M429 94L421 71M411 104L396 86M398 120L377 108M391 140L367 135"/>
+      <path d="M0 150H900"/>
+      <path stroke="#5a9a7a" d="M0 162Q450 154 900 162M0 176Q450 164 900 176M0 192Q450 176 900 192"/>
+      <g transform="translate(150 0)">
+        <circle cx="60" cy="128" r="22"/><circle cx="60" cy="128" r="6"/><circle cx="-30" cy="138" r="12"/>
+        <path d="M-30 126V106H20V124M-30 126H40M28 124L32 84H68L72 106M-18 106V90"/>
+      </g>
+      <g transform="translate(0 0)">
+        <circle cx="760" cy="112" r="5"/><path d="M752 109H768M755 109Q760 100 765 109M760 117V136M760 123L770 130M771 112V150M760 136L754 150M760 136L766 150"/>
+      </g>
+    </svg>
   </div>
 </section>
 
@@ -218,6 +266,11 @@
       structurally consistent categorical planning, they compound into a larger shape and size.
     </p>
 
+    <svg class="dd sprout" viewBox="0 0 120 120" aria-hidden="true">
+      <path d="M26 98V104Q26 113 60 113T94 104V98"/><ellipse cx="60" cy="98" rx="34" ry="9"/>
+      <path stroke="#5a9a7a" d="M60 89V50M60 66Q40 62 36 44Q56 44 60 66M60 56Q80 52 86 34Q64 34 60 56"/>
+    </svg>
+
     <p class="reveal">
       The fact that a democratic world gives direct opportunities to respond to
       financial regulatory authorities, and every law-making authority that runs
@@ -239,6 +292,23 @@
       via public consultations, and study.
     </p>
 
+  </div>
+</section>
+
+
+<section class="section philo-tease">
+  <div class="wrap tease">
+    <div>
+      <p class="eyebrow reveal">Philosophy</p>
+      <h2 class="reveal"><span>Moment.</span><span>Mind.</span><span>Memory.</span></h2>
+      <p class="reveal">Equality by structure: the idea behind how every page, article and filing here is built, and why anyone who holds a moment is welcome.</p>
+      <div class="reveal"><a href="philosophy.html" class="btn ghost">Read the philosophy</a></div>
+    </div>
+    <svg class="dd seep" viewBox="0 0 200 170" aria-hidden="true">
+      <path stroke="#23899a" d="M100 150C40 140 10 100 18 70Q25 45 48 48Q55 22 80 28Q100 8 120 28Q145 22 152 48Q175 45 182 70C190 100 160 140 100 150ZM75 152H125"/>
+      <path stroke="#23899a" opacity=".6" d="M100 150Q65 100 48 48M100 150Q85 90 80 28M100 150V18M100 150Q115 90 120 28M100 150Q135 100 152 48"/>
+      <circle cx="100" cy="112" r="11" stroke="#6c63c7"/>
+    </svg>
   </div>
 </section>
 
@@ -281,6 +351,12 @@
 
 <section class="section confluence-section">
   <div class="wrap">
+
+    <svg class="dd voice" viewBox="0 0 150 100" aria-hidden="true">
+      <path stroke="#c4577a" d="M28 18H100Q108 18 108 26V60Q108 68 100 68H56L36 86V68H28Q20 68 20 60V26Q20 18 28 18Z"/>
+      <path d="M34 34H94M34 44H84M34 54H70"/>
+      <path stroke="#c4577a" d="M118 30Q130 43 118 56M126 22Q144 43 126 64"/>
+    </svg>
 
     <p class="eyebrow section-kicker reveal">
       What we do
@@ -379,7 +455,7 @@
 
 <section
   class="section"
-  style="background:var(--fog); border-top:1px solid var(--line); border-bottom:1px solid var(--line);"
+  style="border-top:1px solid var(--line); border-bottom:1px solid var(--line);"
 >
   <div class="wrap">
 
@@ -450,6 +526,8 @@
     <div
       style="display:flex; gap:20px; align-items:center;"
     >
+      <a class="mail" href="philosophy.html">Philosophy</a>
+
       <a
         class="mail"
         href="https://www.linkedin.com/company/thefinvocates/"
@@ -484,5 +562,56 @@
   });
 </script>
 
+
+<script>
+(function(){
+  const dd=document.querySelectorAll('.dd');
+  dd.forEach(s=>s.querySelectorAll('path,circle,ellipse,line').forEach(p=>p.setAttribute('pathLength',1)));
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('seen');io.unobserve(e.target);}}),{threshold:.3});
+  dd.forEach(s=>io.observe(s));
+
+  const cv=document.getElementById('field'),x=cv.getContext('2d');
+  const hues=['#4285f4','#6c63c7','#c4577a','#23899a','#d9962b'];
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W=0,H,dots=[],m={x:-999,y:-999},a={x:-999,y:-999};
+  function size(){
+    const d=devicePixelRatio||1,wide=innerWidth!==W;
+    W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);
+    if(wide)dots=Array.from({length:Math.min(240,W*H/5000|0)},(_,i)=>{
+      const hx=Math.random()*W,hy=Math.random()*H;
+      return{hx,hy,x:hx,y:hy,p:Math.random()*7,c:hues[i%5]};
+    });
+    if(still)draw(0);
+  }
+  function draw(t){
+    x.clearRect(0,0,W,H);
+    a.x+=(m.x-a.x)*.09;a.y+=(m.y-a.y)*.09;
+    for(const d of dots){
+      let tx=d.hx+Math.sin(t/2600+d.p)*18,ty=d.hy+Math.cos(t/3100+d.p)*18,near=0;
+      const dx=tx-a.x,dy=ty-a.y,r=Math.hypot(dx,dy)||1;
+      if(r<230){
+        near=1-r/230;
+        const ring=105+Math.sin(t/500+d.p*3)*12,k=Math.min(1,near*2.2);
+        tx+=(a.x+dx/r*ring-tx)*k;ty+=(a.y+dy/r*ring-ty)*k;
+      }
+      d.x+=(tx-d.x)*.07;d.y+=(ty-d.y)*.07;
+      const inText=Math.abs(d.x-W/2)<Math.min(560,W/2);
+      x.globalAlpha=Math.min(.7,(inText?.14:.5)+near*.6);
+      x.strokeStyle=d.c;x.lineWidth=1.5;x.lineCap='round';
+      const ang=near?Math.atan2(d.y-a.y,d.x-a.x):d.p+t/5000,len=2+near*6;
+      x.beginPath();x.moveTo(d.x,d.y);x.lineTo(d.x+Math.cos(ang)*len,d.y+Math.sin(ang)*len);x.stroke();
+    }
+    if(!still)requestAnimationFrame(draw);
+  }
+  const move=(px,py)=>{if(a.x<-900){a.x=px;a.y=py;}m.x=px;m.y=py;};
+  const leave=()=>{m.x=a.x=-999;m.y=a.y=-999;};
+  addEventListener('pointermove',e=>move(e.clientX,e.clientY));
+  addEventListener('touchmove',e=>move(e.touches[0].clientX,e.touches[0].clientY),{passive:true});
+  addEventListener('touchend',leave);
+  document.documentElement.addEventListener('mouseleave',leave);
+  addEventListener('resize',size);
+  size();if(!still)requestAnimationFrame(draw);
+})();
+</script>
 </body>
 </html>
