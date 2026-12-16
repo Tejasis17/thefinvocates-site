@@ -13,23 +13,81 @@
   <link rel="stylesheet" href="web/css/styles.css" />
 </head>
 <body>
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="logo-wordmark" href="/index.html" aria-label="The Finvocates Home">
-        <span class="the">The</span>
-        <span class="finvocates">Finvocates</span>
-      </a>
-      <nav class="main-nav" aria-label="Primary Navigation">
-        <a href="/index.html">Home</a>
-        <a href="/consultations.html">Consultations</a>
-        <a href="/articles.html">Articles</a>
-        <a href="/dashboard.html">Dashboard</a>
-        <a href="/philosophy.html">Philosophy</a>
-        <a href="/about.html">About</a>
-        <a class="active" href="/lython/index.html">Lython</a>
-      </nav>
-    </div>
-  </header>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap nav-row">
+    <a href="/index.html" class="logo" aria-label="The Finvocates">
+      <img src="/assets/The-Finvocates.svg" alt="The Finvocates">
+    </a>
+    <nav class="main-nav" aria-label="Primary Navigation">
+      <div class="nav-item">
+        <a href="/consultations.html" class="nav-trigger">Consultations</a>
+        <div class="mega">
+          <a class="mega-item" href="/consultations.html#sc-2026">
+            <span class="mi-title">Supreme Court — AI in Courts Regulation, 2026</span>
+            <span class="mi-meta">40 clause-specific comments</span>
+          </a>
+          <a class="mega-item" href="/consultations.html#rbi-governance">
+            <span class="mi-title">RBI — Governance (Second Amendment) Directions</span>
+            <span class="mi-meta">Commercial Banks &amp; SFBs</span>
+          </a>
+          <a class="mega-item" href="/consultations.html#fsb-ai">
+            <span class="mi-title">FSB — Responsible Adoption of AI</span>
+            <span class="mi-meta">7/7 answered</span>
+          </a>
+          <a class="mega-all" href="/consultations.html">
+            <span>View all consultations</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+      <div class="nav-item">
+        <a href="/articles.html" class="nav-trigger">Articles</a>
+        <div class="mega" id="articles-mega">
+          <div class="mega-item"><span class="mi-title">Loading…</span></div>
+        </div>
+      </div>
+      <div class="nav-item">
+        <a href="/dashboard.html" class="nav-trigger">Dashboard</a>
+        <div class="mega">
+          <p class="about-blurb">Live headlines from 20 central banks, standard-setters, and market regulators — no summaries, no editorializing, just the update and a link to the source.</p>
+          <a class="mega-all" href="/dashboard.html">
+            <span>Open the dashboard</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+      <div class="nav-item">
+        <a href="/lython/index.html" class="nav-trigger">Lython</a>
+        <div class="mega">
+          <p class="about-blurb">Deterministic compiler for legal and regulatory drafts, in beta. Runs locally in your browser.</p>
+          <a class="mega-all" href="/lython/index.html">
+            <span>Open Lython</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+      <div class="nav-item about-item">
+        <a href="/philosophy.html" class="nav-trigger">Philosophy</a>
+        <div class="mega">
+          <p class="about-blurb">Moment. Mind. Memory. Why equality by structure shapes everything on this site.</p>
+          <a class="mega-all" href="/philosophy.html"><span>Read the philosophy</span><span class="arrow">→</span></a>
+        </div>
+      </div>
+      <div class="nav-item about-item">
+        <a href="/about.html" class="nav-trigger">About</a>
+        <div class="mega">
+          <p class="about-blurb">Chakradhar Kale runs The Finvocates independently while studying law at GLC Mumbai (formerly Compliance Trainee at a small finance bank, Dec 2023 to Nov 2026).</p>
+          <a class="mega-all" href="/about.html">
+            <span>Read the full story</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
 
   <section class="hero">
     <div class="hero-inner">
@@ -48,7 +106,7 @@
     </div>
   </section>
 
-  <main class="container">
+  <main id="main" class="container">
     <section class="card" aria-label="How Lython Works and Limitations" style="margin-bottom:20px;">
       <p class="eyebrow" style="margin:0 0 8px;">HOW IT WORKS (5 DETERMINISTIC PASSES)</p>
       <p style="margin:0 0 10px;font-size:0.9rem;">
@@ -180,6 +238,14 @@
     </div>
   </footer>
 
+  <script src="/script.js" defer></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      if (typeof renderFolderFeed === "function") {
+        renderFolderFeed({ folder: ARTICLES_FOLDER, megaSelector: "#articles-mega", limit: 3, emptyLabel: "articles" });
+      }
+    });
+  </script>
   <script type="module" src="web/js/app.js"></script>
 </body>
 </html>
