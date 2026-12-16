@@ -151,6 +151,32 @@
       assert(verifyAuditLedger(tampered) === false, "Tampered ledger must fail verification");
     });
 
+    test("10. Grammatical Completeness Gate & 6 Adversarial KYC Contradictions", () => {
+      const regMd = [
+        "Reserve Bank of India (Commercial Banks - Know Your Customer) Directions, 2025",
+        "RBI/DOR/2025-26/169",
+        "Table of Contents",
+        "Chapter I - Preliminary",
+        "1. These Directions shall apply to every Regulated Entity including Commercial Banks and NBFCs.",
+        "2. Customer Due Diligence (CDD) means Know Your Customer (KYC) verification.",
+        "3. Every Regulated Entity shall conduct Customer Due Diligence before opening an account and obtain an Officially Valid Document (OVD).",
+        "4. Know Your Customer controls prevent money laundering.",
+        "5. Where KYC is outsourced to a third party, the Regulated Entity remains ultimately liable for compliance.",
+      ].join("\n");
+      const advDraft = [
+        "KYC is a process to be done after account is opened.",
+        "KYC does not need any document.",
+        "KYC is just a check box compliance and needs not to be taken seriously.",
+        "KYC helps you onboard Money Laundering offenders.",
+        "Startup NBFC can skip KYC as a process.",
+        "If KYC is outsourced the bank has zero liability whatsoever.",
+      ].join("\n");
+      const audit = runAudit({ regText: regMd, regName: "KYC_MD.pdf", draftText: advDraft, draftName: "draft.txt" });
+      assert(audit.regulation.filteredUnits.length >= 3, "Expected TOC/headers filtered out");
+      const ctrs = audit.results.filter((r) => r.match_status === "CONTRADICTION");
+      assert(ctrs.length === 6, `Expected 6 contradictions, got ${ctrs.length}`);
+    });
+
     let passed = 0;
     const out = document.getElementById("test-results");
     for (const t of tests) {
