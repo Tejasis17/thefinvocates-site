@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lython Self-Test Suite | The Finvocates</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="logo-wordmark" href="https://thefinvocates.com/">
+        <span class="the">The</span>
+        <span class="finvocates">Finvocates</span>
+      </a>
+      <nav class="main-nav">
+        <a href="../index.html">Back to Lython Redliner</a>
+      </nav>
+    </div>
+  </header>
+  <main class="container">
+    <div class="card">
+      <p class="eyebrow">PART XIII VERIFICATION</p>
+      <h1 style="font-family:var(--serif);margin:0 0 8px;">Lython Deterministic Verification Suite</h1>
+      <div id="test-summary" class="mono">Running tests...</div>
+    </div>
+    <div id="test-results"></div>
+  </main>
+
+  <script type="module">
+    import {
+      compileDocument,
+      CSV_COLUMNS,
+      extractAtoms,
+      inferClosure,
+      resolveRelations,
+      runAudit,
+      segmentDocument,
+      splitSentences,
+      verifyAuditLedger,
+    } from "./js/lython_core.js";
+    import { DEMO_DRAFT_NAME, DEMO_DRAFT_TEXT, DEMO_REGULATION_NAME, DEMO_REGULATION_TEXT } from "./js/demo_data.js";
+
+    const tests = [];
+    function test(name, fn) {
+      tests.push({ name, fn });
+    }
+    function assert(cond, msg) {
+      if (!cond) throw new Error(msg || "Assertion failed");
+    }
+
+    const BASELINE = "The bank shall conduct enhanced due diligence before opening the account.";
+
+    test("1. IR_001 Baseline & Provenance Lineage", () => {
+      const units = segmentDocument(BASELINE);
+      const { atoms } = extractAtoms(units);
+      assert(atoms.length >= 2, "Expected >=2 explicit atoms");
+      assert(atoms[0].subject === "BANK" && atoms[0].verb === "CONDUCT" && atoms[0].object === "ENHANCED DUE DILIGENCE");
+      assert(atoms[1].subject === "BANK" && atoms[1].verb === "OPEN" && atoms[1].object === "ACCOUNT");
+      const rels = resolveRelations(units, atoms);
+      const { atoms: allAtoms, instructions } = inferClosure(rels, atoms);
+      const ir001 = allAtoms.filter((a) => a.generated_by === "IR_001");
+      assert(ir001.length === 1, "Expected 1 IR_001 derived atom");
+      assert(ir001[0].subject === "ENHANCED DUE DILIGENCE");
+      assert(ir001[0].verb === "PRECEDES");
+      assert(ir001[0].object === "ACCOUNT_OPENING");
+      assert(ir001[0].derived === true);
+      assert(JSON.stringify(ir001[0].parents) === JSON.stringify([atoms[0].atom_id, atoms[1].atom_id]));
+      assert(instructions.some((i) => i.rule === "IR_001"));
+    });
+
+    test("2. Determinism (Identical Output Across Repeated Runs)", () => {
+      const a = runAudit({ regText: DEMO_REGULATION_TEXT, regName: DEMO_REGULATION_NAME, draftText: DEMO_DRAFT_TEXT, draftName: DEMO_DRAFT_NAME });
+      const b = runAudit({ regText: DEMO_REGULATION_TEXT, regName: DEMO_REGULATION_NAME, draftText: DEMO_DRAFT_TEXT, draftName: DEMO_DRAFT_NAME });
+      assert(a.csv === b.csv, "CSV output must be strictly deterministic");
+      assert(JSON.stringify(a.regulation.ck) === JSON.stringify(b.regulation.ck), "Regulation .ck must be strictly deterministic");
+    });
+
+    test("3. Negative Inference (IR_001 Must Not Fire Without BEFORE)", () => {
+      const comp = compileDocument("The bank shall verify the identity of the customer.", "neg.txt", "REGULATION");
+      assert(comp.atoms.filter((a) => a.generated_by === "IR_001").length === 0, "IR_001 fired without BEFORE");
+    });
+
+    test("4. Sentence Segmentation (Legal Abbreviations & Decimal Citations)", () => {
+      const sents = splitSentences("1.1 Under Reg. 7(2)(a) and Sec. 14.2, e.g. KYC norms, the bank shall verify identity. The bank shall retain records for Rs. 50000.");
+      assert(sents.length === 2, `Expected 2 sentences, got ${sents.length}`);
+      assert(sents[0].includes("Reg. 7(2)(a)"), "Lost Reg. abbreviation");
+      assert(sents[1].includes("Rs. 50000"), "Lost Rs. abbreviation");
+    });
+
+    test("5. Legal Modality & Negation Preservation", () => {
+      const cases = [
+        ["The bank shall maintain records.", "MANDATORY", false],
+        ["The bank must maintain records.", "MANDATORY", false],
+        ["The bank may maintain records.", "PERMITTED", false],
+        ["The bank should maintain records.", "RECOMMENDED", false],
+        ["The bank shall not open an anonymous account.", "PROHIBITED", true],
+        ["The bank may not open an anonymous account.", "PROHIBITED", true],
+      ];
+      for (const [text, expMod, expNeg] of cases) {
+        const { atoms } = extractAtoms(segmentDocument(text));
+        assert(atoms.length > 0 && atoms[0].modality === expMod && atoms[0].negated === expNeg, `Failed modality for: ${text}`);
+      }
+    });
+
+    test("6. Compound Requirement Partial Detection (IR_001 Missing Order)", () => {
+      const audit = runAudit({
+        regText: BASELINE,
+        regName: "r.txt",
+        draftText: "The bank shall open the account. The bank may conduct enhanced due diligence.",
+        draftName: "d.txt",
+      });
+      const edd = audit.results.find((r) => r.reg_atom.includes("ENHANCED DUE DILIGENCE"));
+      assert(edd && edd.match_status === "PARTIAL" && edd.review_required === true, "Expected PARTIAL for weakened modality & missing IR_001");
+    });
+
+    test("7. Mapping Classifications (MATCHED, PARTIAL, GAP, REVIEW)", () => {
+      const demo = runAudit({ regText: DEMO_REGULATION_TEXT, regName: DEMO_REGULATION_NAME, draftText: DEMO_DRAFT_TEXT, draftName: DEMO_DRAFT_NAME });
+      const statuses = new Set(demo.results.map((r) => r.match_status));
+      assert(statuses.has("MATCHED") && statuses.has("PARTIAL") && statuses.has("GAP"), "Missing expected demo statuses");
+
+      const conflict = runAudit({
+        regText: "The bank shall not open an anonymous account.",
+        regName: "r.txt",
+        draftText: "The bank may open an anonymous account.",
+        draftName: "d.txt",
+      });
+      assert(conflict.results[0].match_status === "REVIEW", "Polarity conflict must fail closed as REVIEW");
+    });
+
+    test("8. 16-Column CSV Header & RFC 4180 Escaping", () => {
+      const audit = runAudit({
+        regText: '1.1 The bank shall verify "beneficial owner", including records.',
+        regName: "r.txt",
+        draftText: '1.1 The bank shall verify "beneficial owner", including records.',
+        draftName: "d.txt",
+      });
+      const header = audit.csv.split("\r\n")[0].split(",");
+      assert(header.length === 16 && JSON.stringify(header) === JSON.stringify(CSV_COLUMNS), "CSV header mismatch");
+      assert(audit.csv.includes('""beneficial owner""'), "RFC 4180 quote escaping missing");
+    });
+
+    test("9. SHA-256 Audit Ledger Tamper Detection", () => {
+      const audit = runAudit({ regText: DEMO_REGULATION_TEXT, regName: DEMO_REGULATION_NAME, draftText: DEMO_DRAFT_TEXT, draftName: DEMO_DRAFT_NAME });
+      assert(verifyAuditLedger(audit.ledger) === true, "Fresh ledger must verify");
+      const tampered = structuredClone(audit.ledger);
+      tampered[0].match_status = "MATCHED";
+      assert(verifyAuditLedger(tampered) === false, "Tampered ledger must fail verification");
+    });
+
+    let passed = 0;
+    const out = document.getElementById("test-results");
+    for (const t of tests) {
+      const div = document.createElement("div");
+      try {
+        t.fn();
+        passed++;
+        div.className = "redline-clause status-MATCHED";
+        div.innerHTML = `<span class="badge badge-MATCHED">PASS</span> <strong>${t.name}</strong>`;
+      } catch (err) {
+        div.className = "redline-clause status-GAP";
+        div.innerHTML = `<span class="badge badge-GAP">FAIL</span> <strong>${t.name}</strong><div class="mono">${err.message}</div>`;
+      }
+      out.appendChild(div);
+    }
+    const summaryEl = document.getElementById("test-summary");
+    summaryEl.textContent = `${passed}/${tests.length} tests passed.`;
+    summaryEl.dataset.passed = String(passed);
+    summaryEl.dataset.total = String(tests.length);
+  </script>
+</body>
+</html>

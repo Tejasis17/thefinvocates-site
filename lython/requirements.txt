@@ -1,0 +1,5 @@
+# Lython Core runs on Python 3.10+ with ZERO mandatory third-party packages.
+# Optional enhancements (uncomment if desired):
+# pypdf>=4.0.0          # Robust multi-column PDF text extraction
+# pdfplumber>=0.11.0    # Table-aware PDF extraction
+# spacy>=3.7.0          # Dependency tree parsing (with en_core_web_sm)

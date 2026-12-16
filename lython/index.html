@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lython — Deterministic Legal Compiler | The Finvocates</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="web/css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="logo-wordmark" href="https://thefinvocates.com/" aria-label="The Finvocates Home">
+        <span class="the">The</span>
+        <span class="finvocates">Finvocates</span>
+      </a>
+      <nav class="main-nav" aria-label="Primary Navigation">
+        <a href="https://thefinvocates.com/">Home</a>
+        <a href="https://thefinvocates.com/#consultations">Consultations</a>
+        <a href="https://thefinvocates.com/#dashboard">Regulatory Dashboard</a>
+        <a href="https://thefinvocates.com/#philosophy">Philosophy</a>
+        <a class="active" href="index.html">Lython Compiler</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <p class="eyebrow">THE FINVOCATES &bull; BINARY SAMKHYA ENGINE</p>
+        <h1>Lython &mdash; Deterministic Draft Redliner</h1>
+        <p class="lede">
+          Bringing <span class="accent-word">schema-grade binary categoricity</span> to written statutory and policy drafts.
+          Compile your draft and governing circular into canonical <code>.ck</code> intermediate representation,
+          and <strong>loudfail</strong> missing obligations, weakened modalities, and broken prerequisites before penalty letters arrive.
+        </p>
+      </div>
+      <div class="privacy-badge" title="All PDF, DOCX, and TXT parsing and deterministic compilation run locally inside your browser.">
+        100% Client-Side &bull; Zero AI Guessing
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <section class="intake-grid" aria-label="Document Intake">
+      <div class="intake-panel">
+        <p class="eyebrow" style="margin:0;">INPUT 01</p>
+        <h2>Your Draft Document</h2>
+        <p class="hint">Accepted: <code>.txt</code>, <code>.docx</code>, <code>.pdf</code>, paste text, or dictate aloud.</p>
+        <div class="file-row">
+          <input id="draft-file" type="file" accept=".txt,.md,.docx,.pdf" aria-label="Upload Draft Document" />
+          <button id="draft-dictate" class="subtle dictate-btn" type="button" aria-pressed="false" aria-label="Dictate Draft Document using Speech-to-Text">Dictate</button>
+        </div>
+        <div id="draft-status" class="file-status" aria-live="polite">Awaiting TXT / DOCX / PDF upload, paste, or voice dictation</div>
+        <textarea id="draft-text" placeholder="Type, paste, upload, or dictate your policy, SOP, contract, or regulatory response..."></textarea>
+        <p class="hint" style="font-size:0.78rem;">Tip: Phrase thoughts as clear obligations (e.g., <em>"The bank shall verify identity before opening the account."</em>).</p>
+      </div>
+
+      <div class="intake-panel">
+        <p class="eyebrow" style="margin:0;">INPUT 02</p>
+        <h2>Statute or Regulatory Document</h2>
+        <p class="hint">Accepted: <code>.pdf</code>, <code>.txt</code>, paste clauses, or dictate aloud.</p>
+        <div class="file-row">
+          <input id="reg-file" type="file" accept=".pdf,.txt,.md,.ck" aria-label="Upload Regulatory Statute PDF or TXT" />
+          <button id="reg-dictate" class="subtle dictate-btn" type="button" aria-pressed="false" aria-label="Dictate Regulatory Document using Speech-to-Text">Dictate</button>
+        </div>
+        <div id="reg-status" class="file-status" aria-live="polite">Awaiting PDF / TXT upload, paste, or voice dictation</div>
+        <textarea id="reg-text" placeholder="Type, paste, upload, or dictate your Act, Master Direction, Circular, or Regulation..."></textarea>
+      </div>
+    </section>
+
+    <div class="actions-bar">
+      <div class="btn-group">
+        <button id="btn-run" class="primary" type="button">Run Deterministic Audit &amp; Redline</button>
+        <button id="btn-demo" type="button">Load RBI KYC Demo</button>
+        <button id="btn-clear" class="subtle" type="button">Clear</button>
+      </div>
+      <div class="btn-group">
+        <a class="btn-link" href="web/test_suite.html">Run Self-Test Suite</a>
+      </div>
+    </div>
+
+    <div id="error-banner" class="redline-clause status-GAP hidden" role="alert"></div>
+
+    <section id="results-section" class="hidden" aria-live="polite">
+      <div class="summary-grid">
+        <div class="stat-card matched">
+          <div class="stat-label">Matched (Categorical)</div>
+          <div id="stat-matched" class="stat-value">0</div>
+        </div>
+        <div class="stat-card partial">
+          <div class="stat-label">Partial (LoudFail)</div>
+          <div id="stat-partial" class="stat-value">0</div>
+        </div>
+        <div class="stat-card gap">
+          <div class="stat-label">Gap (Missing)</div>
+          <div id="stat-gap" class="stat-value">0</div>
+        </div>
+        <div class="stat-card review">
+          <div class="stat-label">Review (Fail-Closed)</div>
+          <div id="stat-review" class="stat-value">0</div>
+        </div>
+      </div>
+
+      <div class="actions-bar no-print">
+        <div class="btn-group">
+          <button id="dl-csv" class="subtle" type="button" disabled>Download 16-Col Report (.csv)</button>
+          <button id="dl-reg-ck" class="subtle" type="button" disabled>Download Regulation (.ck)</button>
+          <button id="dl-draft-ck" class="subtle" type="button" disabled>Download Draft (.ck)</button>
+          <button id="dl-ledger" class="subtle" type="button" disabled>Download Audit Ledger (.json)</button>
+          <button id="btn-print" class="subtle" type="button" disabled>Print / Save Redline PDF</button>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" type="button" data-target="panel-redline">1. Deterministic Draft Redline</button>
+        <button class="tab-btn" type="button" data-target="panel-matrix">2. 16-Col Mapping Matrix</button>
+        <button class="tab-btn" type="button" data-target="panel-ir">3. IR Lineage &amp; .ck Inspector</button>
+        <button class="tab-btn" type="button" data-target="panel-ledger">4. SHA-256 Audit Ledger</button>
+      </div>
+
+      <div id="panel-redline" class="tab-panel active"></div>
+
+      <div id="panel-matrix" class="tab-panel">
+        <div class="filter-bar no-print">
+          <button class="subtle" type="button" data-filter="ALL">All</button>
+          <button class="subtle" type="button" data-filter="GAP">GAP</button>
+          <button class="subtle" type="button" data-filter="PARTIAL">PARTIAL</button>
+          <button class="subtle" type="button" data-filter="REVIEW">REVIEW</button>
+          <button class="subtle" type="button" data-filter="MATCHED">MATCHED</button>
+        </div>
+        <div id="matrix-table-slot"></div>
+      </div>
+
+      <div id="panel-ir" class="tab-panel"></div>
+      <div id="panel-ledger" class="tab-panel"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <strong>Scope &amp; Non-Negotiable Limitations:</strong>
+        Lython is a deterministic regulatory-to-draft mapping compiler, not legal advice or operational compliance certification.
+        A <code>MATCHED</code> verdict establishes textual correspondence in compiled IR, not operational execution;
+        <code>GAP</code> and <code>PARTIAL</code> verdicts flag drafting risks for human legal and compliance review.
+      </div>
+      <div class="footer-links">
+        <span>&copy; 2026 Chakradhar Premraj Kale / The Finvocates</span>
+        <a href="https://thefinvocates.com/">thefinvocates.com</a>
+        <a href="mailto:chakradhar@thefinvocates.com">chakradhar@thefinvocates.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="web/js/app.js"></script>
+</body>
+</html>

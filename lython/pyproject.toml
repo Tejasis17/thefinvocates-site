@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lython"
+version = "0.1.0-beta"
+description = "Deterministic legal & regulatory intermediate representation compiler and draft redliner for The Finvocates."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+pdf = ["pypdf>=4.0.0", "pdfplumber>=0.11.0"]
+nlp = ["spacy>=3.7.0"]
+
+[project.scripts]
+lython-cli = "complAIv1:main"
+lython-audit = "complAI:main"

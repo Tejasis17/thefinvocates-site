@@ -1,0 +1,616 @@
+:root {
+  /* The Finvocates — Editorial Monochrome Spectrum (no blue) */
+  --paper: #fafaf8;
+  --fog: #f0efec;
+  --card: #ffffff;
+  --ink: #171614;
+  --charcoal: #524e48;
+  --ash: #8d8880;
+  --ink-inv: #fafaf8;
+  --line: #dedcd8;
+  --line-strong: #b8b5b0;
+  --radius: 2px;
+  --shadow: 0 18px 30px -18px rgba(23, 22, 20, 0.18);
+  --shadow-lift: 0 24px 40px -16px rgba(23, 22, 20, 0.22);
+
+  /* Semantic Binary Samkhya Redline & LoudFail Accents */
+  --matched-bg: #eef5ef;
+  --matched-border: #3d6b47;
+  --matched-ink: #24482c;
+
+  --partial-bg: #fcf6ea;
+  --partial-border: #a66a14;
+  --partial-ink: #6f4408;
+
+  --gap-bg: #fbf0ef;
+  --gap-border: #a62b2b;
+  --gap-ink: #781919;
+
+  --review-bg: #f4f3ef;
+  --review-border: #6c675f;
+  --review-ink: #3d3a35;
+
+  --serif: "Playfair Display", Georgia, Cambria, "Times New Roman", Times, serif;
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+::selection {
+  background: var(--ink);
+  color: var(--ink-inv);
+}
+
+html {
+  background: var(--paper);
+}
+
+body {
+  margin: 0;
+  font-family: var(--sans);
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.6;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Sticky Editorial Header matching thefinvocates.com */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(250, 250, 248, 0.92);
+  backdrop-filter: saturate(140%) blur(6px);
+  border-bottom: 1px solid var(--line);
+}
+
+.header-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.logo-wordmark {
+  text-decoration: none;
+  color: var(--ink);
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 0.95;
+}
+
+.logo-wordmark .the {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 0.85rem;
+  color: var(--ash);
+}
+
+.logo-wordmark .finvocates {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.65rem;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.main-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+
+.main-nav a {
+  text-decoration: none;
+  color: var(--charcoal);
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 4px 2px;
+  border-bottom: 1px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.main-nav a:hover,
+.main-nav a.active {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+/* Hero Section */
+.hero {
+  background: linear-gradient(180deg, #ffffff 0%, #fafaf8 85%);
+  border-bottom: 1px solid var(--line);
+  padding: 40px 24px 36px;
+}
+
+.hero-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+}
+
+.eyebrow {
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ash);
+  margin: 0 0 10px;
+}
+
+.hero h1 {
+  font-family: var(--serif);
+  font-size: clamp(2.1rem, 4.2vw, 3.35rem);
+  font-weight: 700;
+  line-height: 1.06;
+  margin: 0 0 14px;
+  letter-spacing: -0.015em;
+}
+
+.hero .lede {
+  font-size: 1.05rem;
+  color: var(--charcoal);
+  max-width: 64ch;
+  margin: 0;
+}
+
+.accent-word {
+  font-style: italic;
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--ink);
+}
+
+.privacy-badge {
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+  padding: 8px 14px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--charcoal);
+  white-space: nowrap;
+}
+
+.container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 24px 56px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 22px 24px;
+  margin-bottom: 20px;
+}
+
+.intake-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 20px;
+}
+
+.intake-panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.intake-panel:focus-within {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow);
+}
+
+.intake-panel h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--charcoal);
+}
+
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+input[type="file"] {
+  font-size: 0.84rem;
+  font-family: var(--sans);
+  max-width: 100%;
+  color: var(--charcoal);
+}
+
+.file-status {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--ash);
+}
+
+.file-status.error {
+  color: var(--gap-ink);
+  font-weight: 600;
+}
+
+textarea {
+  width: 100%;
+  min-height: 200px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  resize: vertical;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+textarea:focus {
+  outline: none;
+  border-color: var(--ink);
+  background: var(--card);
+}
+
+.actions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 0 22px;
+}
+
+.btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Sharp Editorial Buttons (.btn) matching thefinvocates.com */
+button, .btn-link {
+  cursor: pointer;
+  border-radius: 0;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 11px 20px;
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+button:hover:not(:disabled), .btn-link:hover {
+  background: var(--ink);
+  color: var(--ink-inv);
+  transform: translateY(-1px);
+}
+
+button.primary {
+  background: var(--ink);
+  color: var(--ink-inv);
+  border-color: var(--ink);
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--charcoal);
+  border-color: var(--charcoal);
+}
+
+button.subtle {
+  border-color: var(--line-strong);
+  color: var(--charcoal);
+  font-weight: 600;
+  padding: 8px 14px;
+  font-size: 0.8rem;
+}
+
+button.subtle:hover:not(:disabled) {
+  background: var(--fog);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+button:focus-visible, input:focus-visible, a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.dictate-btn.dictating {
+  background: var(--gap-bg);
+  color: var(--gap-ink);
+  border-color: var(--gap-border);
+}
+
+/* Summary Grid (Tabular Playfair Display Numerals matching .impact section) */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0;
+  border: 1px solid var(--line);
+  background: var(--fog);
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  padding: 18px 20px;
+  border-right: 1px solid var(--line);
+  border-top: 3px solid transparent;
+  background: var(--card);
+}
+
+.stat-card:last-child { border-right: none; }
+
+.stat-card.matched { border-top-color: var(--matched-border); }
+.stat-card.partial { border-top-color: var(--partial-border); }
+.stat-card.gap { border-top-color: var(--gap-border); }
+.stat-card.review { border-top-color: var(--review-border); }
+
+.stat-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--ash);
+}
+
+.stat-value {
+  font-family: var(--serif);
+  font-size: 2.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1.1;
+  margin-top: 4px;
+  color: var(--ink);
+}
+
+.stat-card.gap .stat-value { color: var(--gap-ink); }
+.stat-card.partial .stat-value { color: var(--partial-ink); }
+.stat-card.matched .stat-value { color: var(--matched-ink); }
+
+/* Tabs */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 18px;
+}
+
+.tab-btn {
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: 10px 16px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+  color: var(--ash);
+}
+
+.tab-btn:hover {
+  background: transparent;
+  color: var(--ink);
+  transform: none;
+}
+
+.tab-btn.active {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  vertical-align: middle;
+}
+
+.badge-MATCHED { background: var(--matched-bg); color: var(--matched-ink); border-color: var(--matched-border); }
+.badge-PARTIAL { background: var(--partial-bg); color: var(--partial-ink); border-color: var(--partial-border); }
+.badge-GAP { background: var(--gap-bg); color: var(--gap-ink); border-color: var(--gap-border); }
+.badge-REVIEW { background: var(--review-bg); color: var(--review-ink); border-color: var(--review-border); }
+
+.redline-doc {
+  font-family: var(--serif);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px 28px;
+}
+
+.redline-clause {
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  background: var(--paper);
+}
+
+.redline-clause.status-MATCHED { border-left-color: var(--matched-border); background: #f8fbf8; }
+.redline-clause.status-PARTIAL { border-left-color: var(--partial-border); background: #fdfaf3; }
+.redline-clause.status-GAP { border-left-color: var(--gap-border); background: #fdf6f5; }
+.redline-clause.status-REVIEW { border-left-color: var(--review-border); background: #f8f7f4; }
+
+.redline-text {
+  font-size: 1.02rem;
+  margin: 6px 0 8px;
+}
+
+.redline-strike {
+  text-decoration: line-through;
+  color: var(--gap-ink);
+  background: var(--gap-bg);
+  padding: 1px 4px;
+}
+
+.redline-note {
+  font-family: var(--sans);
+  font-size: 0.84rem;
+  color: var(--charcoal);
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.redline-note code {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  background: var(--fog);
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+}
+
+.loudfail-section {
+  margin-top: 22px;
+  border: 1px solid var(--gap-border);
+  border-top-width: 3px;
+  padding: 18px 20px;
+  background: #fdf8f7;
+}
+
+.loudfail-section h3 {
+  font-family: var(--serif);
+  margin: 0 0 8px;
+  color: var(--gap-ink);
+  font-size: 1.1rem;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+th, td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: var(--fog);
+  font-weight: 700;
+  font-size: 0.73rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--charcoal);
+  white-space: nowrap;
+}
+
+.mono { font-family: var(--mono); font-size: 0.78rem; }
+
+pre.code-block {
+  background: #171614;
+  color: #f0efec;
+  padding: 16px 18px;
+  border: 1px solid var(--ink);
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  max-height: 460px;
+}
+
+/* Footer matching thefinvocates.com */
+.site-footer {
+  background: var(--fog);
+  border-top: 1px solid var(--line);
+  padding: 28px 24px;
+  color: var(--charcoal);
+  font-size: 0.84rem;
+}
+
+.footer-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.footer-links a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hidden { display: none !important; }
+
+@media (max-width: 640px) {
+  .summary-grid { grid-template-columns: repeat(2, 1fr); }
+  .stat-card { border-bottom: 1px solid var(--line); }
+}
+
+@media print {
+  .site-header, .hero, .intake-grid, .actions-bar, .tabs, .filter-bar, .no-print, .site-footer { display: none !important; }
+  body { background: #fff; }
+  .tab-panel { display: block !important; }
+}

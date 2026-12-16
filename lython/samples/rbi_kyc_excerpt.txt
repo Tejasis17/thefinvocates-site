@@ -1,0 +1,12 @@
+RBI MASTER DIRECTION — KNOW YOUR CUSTOMER (BOUNDED DEMO EXCERPT)
+
+1. Customer Due Diligence Procedure
+1.1 The bank shall conduct enhanced due diligence before opening the account for a high risk customer.
+1.2 The bank shall verify the identity of the beneficial owner using reliable independent source documents.
+
+2. Prohibited Account Practices
+2.1 The bank shall not open an anonymous account or an account in a fictitious name.
+
+3. Record Retention and Reporting
+3.1 The bank must maintain transaction records for at least five years from the date of the transaction.
+3.2 The bank shall file a suspicious transaction report with the Financial Intelligence Unit if a transaction appears unusual.
