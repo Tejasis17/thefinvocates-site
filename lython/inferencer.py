@@ -120,25 +120,51 @@ def infer_with_instructions(
                         if _emit([atom], edge.child, "FORBIDS_EXEMPTION", atom.object, "IR_007", "PROHIBITED", True):
                             changed = True
 
-    # Claims-driven logical inferences (IR_008, IR_010, IR_011) when source has no SVO atom for them
+    # Claims-driven logical inferences (IR_008, IR_010, IR_011) with guaranteed parent lineage
     for cl in claims or []:
-        synthetic_anchor = Atom(
-            atom_id=0,
-            subject=cl.actor,
-            verb=cl.predicate,
-            object=cl.target,
-            paragraph_id=cl.paragraph_id,
-            sentence_id=cl.sentence_id,
-            section_ref=cl.section_ref,
-            source_text=cl.source_text,
-            source_hash=cl.source_hash,
-        )
+        sent_parents = [
+            a
+            for a in inferred
+            if not a.derived
+            and a.paragraph_id == cl.paragraph_id
+            and a.sentence_id == cl.sentence_id
+        ]
+        if not sent_parents:
+            anchor_explicit = Atom(
+                atom_id=next_id,
+                subject=cl.actor,
+                verb=cl.predicate,
+                object=cl.target,
+                derived=False,
+                generated_by="CLAIM_EXTRACTOR",
+                parents=[],
+                paragraph_id=cl.paragraph_id,
+                sentence_id=cl.sentence_id,
+                section_ref=cl.section_ref,
+                modality=cl.modality,
+                negated=(cl.polarity in ("NO_LIABILITY", "EXEMPT")),
+                source_text=cl.source_text,
+                source_hash=cl.source_hash,
+                frame_type=cl.frame_type,
+            )
+            if _signature(anchor_explicit) not in seen:
+                seen.add(_signature(anchor_explicit))
+                inferred.append(anchor_explicit)
+                next_id += 1
+                sent_parents = [anchor_explicit]
+            else:
+                sent_parents = [
+                    a
+                    for a in inferred
+                    if not a.derived and a.paragraph_id == cl.paragraph_id and a.sentence_id == cl.sentence_id
+                ]
+
         if cl.frame_type == "TEMPORAL" and cl.polarity == "BEFORE":
-            _emit([], cl.actor, "FORBIDS_AFTER", cl.target, "IR_008", "PROHIBITED", True, anchor_atom=synthetic_anchor)
+            _emit(sent_parents, cl.actor, "FORBIDS_AFTER", cl.target, "IR_008", "PROHIBITED", True)
         elif cl.frame_type == "LIABILITY" and cl.polarity == "LIABLE":
-            _emit([], cl.actor, "FORBIDS_ZERO_LIABILITY", cl.condition or "OUTSOURCED", "IR_010", "PROHIBITED", True, anchor_atom=synthetic_anchor)
+            _emit(sent_parents, cl.actor, "FORBIDS_ZERO_LIABILITY", cl.condition or "OUTSOURCED", "IR_010", "PROHIBITED", True)
         elif cl.frame_type == "PURPOSE" and cl.polarity == "PREVENT":
-            _emit([], cl.actor, "FORBIDS_FACILITATION", cl.target, "IR_011", "PROHIBITED", True, anchor_atom=synthetic_anchor)
+            _emit(sent_parents, cl.actor, "FORBIDS_FACILITATION", cl.target, "IR_011", "PROHIBITED", True)
 
     return inferred, instructions
 
