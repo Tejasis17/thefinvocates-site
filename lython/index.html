@@ -88,16 +88,20 @@
 
     <section id="results-section" class="hidden" aria-live="polite">
       <div class="summary-grid">
+        <div class="stat-card contradiction">
+          <div class="stat-label">Contradiction (LoudFail)</div>
+          <div id="stat-contradiction" class="stat-value">0</div>
+        </div>
         <div class="stat-card matched">
           <div class="stat-label">Matched (Categorical)</div>
           <div id="stat-matched" class="stat-value">0</div>
         </div>
         <div class="stat-card partial">
-          <div class="stat-label">Partial (LoudFail)</div>
+          <div class="stat-label">Partial (Warning)</div>
           <div id="stat-partial" class="stat-value">0</div>
         </div>
         <div class="stat-card gap">
-          <div class="stat-label">Gap (Missing)</div>
+          <div class="stat-label">Gap (In-Radius)</div>
           <div id="stat-gap" class="stat-value">0</div>
         </div>
         <div class="stat-card review">
@@ -127,11 +131,13 @@
 
       <div id="panel-matrix" class="tab-panel">
         <div class="filter-bar no-print">
-          <button class="subtle" type="button" data-filter="ALL">All</button>
-          <button class="subtle" type="button" data-filter="GAP">GAP</button>
+          <button class="subtle" type="button" data-filter="ALL">In-Radius Only</button>
+          <button class="subtle" type="button" data-filter="CONTRADICTION">CONTRADICTION</button>
+          <button class="subtle" type="button" data-filter="GAP">GAP (In-Radius)</button>
           <button class="subtle" type="button" data-filter="PARTIAL">PARTIAL</button>
           <button class="subtle" type="button" data-filter="REVIEW">REVIEW</button>
           <button class="subtle" type="button" data-filter="MATCHED">MATCHED</button>
+          <button class="subtle" type="button" data-filter="FULL_STATUTE">Full Statute</button>
         </div>
         <div id="matrix-table-slot"></div>
       </div>

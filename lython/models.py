@@ -1,11 +1,15 @@
 """
 =========================================================
-LYTHON CORE DATA MODELS v1.001+
+LYTHON CORE DATA MODELS v1.200
 =========================================================
 
 Immutable intermediate representation (IR) objects exchanged
-across all compiler passes. No compiler pass may mutate an
-emitted Atom or invent ad-hoc replacement schemas.
+across all compiler passes:
+- Atom (explicit SVO and derived logical propositions)
+- LogicalClaim (structured deontic/temporal/liability/purpose frames)
+- DefinitionEdge (document-extracted IS_A / ALIAS ontology)
+- FilteredUnit (transparently logged non-sentence fragments)
+- Instruction, Packet, Chain, SentenceUnit, MappingResult
 """
 
 from __future__ import annotations
@@ -31,9 +35,10 @@ class Atom:
     negated: bool = False
     source_text: str = ""
     source_hash: str = ""
+    section_ref: str = ""
+    frame_type: str = "SVO"
 
     def to_dict(self) -> Dict[str, Any]:
-        """Serialize Atom deterministically to a JSON-compatible dictionary."""
         return {
             "atom_id": self.atom_id,
             "subject": self.subject,
@@ -44,8 +49,10 @@ class Atom:
             "parents": list(self.parents),
             "paragraph_id": self.paragraph_id,
             "sentence_id": self.sentence_id,
+            "section_ref": self.section_ref,
             "modality": self.modality,
             "negated": self.negated,
+            "frame_type": self.frame_type,
             "source_text": self.source_text,
             "source_hash": self.source_hash,
         }
@@ -63,6 +70,73 @@ class Atom:
             f"paragraph={self.paragraph_id}, "
             f"sentence={self.sentence_id})"
         )
+
+
+@dataclass(frozen=True)
+class LogicalClaim:
+    """Canonical logical frame extracted from a grammatically complete sentence."""
+
+    claim_id: int
+    frame_type: str  # DEONTIC | EXEMPTION | TEMPORAL | LIABILITY | PURPOSE | THRESHOLD
+    actor: str
+    predicate: str
+    target: str
+    modality: str = "DECLARATIVE"
+    polarity: str = "AFFIRMATIVE"  # AFFIRMATIVE | NEGATIVE | EXEMPT | BEFORE | AFTER | LIABLE | NO_LIABILITY | PREVENT | FACILITATE
+    condition: str = ""
+    anchor: str = ""
+    paragraph_id: int = 1
+    sentence_id: int = 1
+    section_ref: str = ""
+    source_text: str = ""
+    source_hash: str = ""
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "claim_id": self.claim_id,
+            "frame_type": self.frame_type,
+            "actor": self.actor,
+            "predicate": self.predicate,
+            "target": self.target,
+            "modality": self.modality,
+            "polarity": self.polarity,
+            "condition": self.condition,
+            "anchor": self.anchor,
+            "paragraph_id": self.paragraph_id,
+            "sentence_id": self.sentence_id,
+            "section_ref": self.section_ref,
+            "source_text": self.source_text,
+            "source_hash": self.source_hash,
+        }
+
+
+@dataclass(frozen=True)
+class DefinitionEdge:
+    """Document-derived ontological edge (`child IS_A/ALIAS parent`)."""
+
+    child: str
+    relation: str  # IS_A | ALIAS_OF
+    parent: str
+    source_text: str
+    paragraph_id: int
+
+
+@dataclass(frozen=True)
+class FilteredUnit:
+    """Non-sentence unit rejected by the grammatical completeness gate (logged for provenance)."""
+
+    paragraph_id: int
+    page_number: int
+    reason: str
+    text: str
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "paragraph_id": self.paragraph_id,
+            "page_number": self.page_number,
+            "reason": self.reason,
+            "text": self.text,
+        }
 
 
 @dataclass(frozen=True)
@@ -115,7 +189,7 @@ class ChainLink:
 
     from_atom_id: int
     to_atom_id: int
-    link_type: str  # OBJECT_TO_SUBJECT | TEMPORAL_RELATION | CONDITIONAL_RELATION | SHARED_SUBJECT | DERIVED_LINEAGE
+    link_type: str
 
 
 @dataclass(frozen=True)
@@ -162,24 +236,25 @@ class SentenceUnit:
 
 @dataclass(frozen=True)
 class MappingResult:
-    """Deterministic Binary Samkhya comparison outcome for one regulatory requirement."""
+    """Deterministic Binary Samkhya comparison outcome (`MATCHED | PARTIAL | CONTRADICTION | GAP | REVIEW`)."""
 
     rule_id: str
     reg_source: str
     reg_paragraph: int
     reg_sentence_id: int
     reg_sentence: str
-    reg_atom_id: int
+    reg_atom_id: Any
     reg_atom: str
     policy_reference: str
     policy_sentence_id: str
     policy_sentence: str
     policy_atom_id: str
     policy_atom: str
-    match_status: str  # MATCHED | PARTIAL | GAP | REVIEW
+    match_status: str  # MATCHED | PARTIAL | CONTRADICTION | GAP | REVIEW
     match_explanation: str
     traceability: str
     review_required: bool
     reg_modality: str = "DECLARATIVE"
     policy_modality: str = ""
     missing_components: List[str] = field(default_factory=list)
+    in_radius: bool = True

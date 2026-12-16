@@ -2,12 +2,6 @@
 =========================================================
 complAI.py — END-TO-END REGULATORY MAPPING ORCHESTRATOR
 =========================================================
-
-Compiles a regulatory statute/circular (PDF/TXT) and a
-user draft policy (TXT/DOCX/PDF) independently into Lython
-IR / `.ck`, runs deterministic Binary Samkhya matching,
-writes the 16-column CSV mapping report, and records a
-SHA-256 hash-linked audit ledger.
 """
 
 from __future__ import annotations
@@ -21,7 +15,7 @@ from chainbuilder import build_chains
 from chunking_chakki import ingest_document, write_chunks_jsonl
 from ckwriter import build_ck_payload, write_ck
 from csv_exporter import export_csv, render_csv_string
-from extractor import extract
+from extractor import extract, extract_definitions, extract_logical_claims
 from inferencer import infer_with_instructions
 from ledger import AuditLedger
 from matcher import match_ir
@@ -31,11 +25,14 @@ from resolver import resolve
 
 
 def compile_source_text(text: str, source_name: str, document_role: str) -> Dict[str, Any]:
-    """Compile raw text into full Lython IR, Packets, Chains, and `.ck` payload."""
     doc = parse(text)
     explicit_atoms = extract(doc)
+    definitions = extract_definitions(doc.units)
+    claims = extract_logical_claims(doc.units)
     relations = resolve(doc, explicit_atoms)
-    all_atoms, instructions = infer_with_instructions(relations, explicit_atoms)
+    all_atoms, instructions = infer_with_instructions(
+        relations, explicit_atoms, claims=claims, definitions=definitions
+    )
     packets = packetise(all_atoms)
     chains = build_chains(all_atoms)
     ck_payload = build_ck_payload(
@@ -52,6 +49,9 @@ def compile_source_text(text: str, source_name: str, document_role: str) -> Dict
     return {
         "doc": doc,
         "atoms": all_atoms,
+        "definitions": definitions,
+        "claims": claims,
+        "filtered_units": doc.filtered_units,
         "relations": relations,
         "instructions": instructions,
         "packets": packets,
@@ -67,7 +67,6 @@ def audit_texts(
     draft_text: str,
     draft_name: str,
 ) -> Dict[str, Any]:
-    """Run deterministic end-to-end compliance mapping on in-memory texts."""
     reg_compiled = compile_source_text(reg_text, reg_name, "REGULATION")
     draft_compiled = compile_source_text(draft_text, draft_name, "DRAFT")
 
@@ -76,6 +75,9 @@ def audit_texts(
         reg_atoms=reg_compiled["atoms"],
         policy_source=draft_name,
         policy_atoms=draft_compiled["atoms"],
+        reg_claims=reg_compiled["claims"],
+        reg_defs=reg_compiled["definitions"],
+        policy_claims=draft_compiled["claims"],
     )
 
     ledger = AuditLedger()
@@ -85,7 +87,8 @@ def audit_texts(
     counts = {
         "MATCHED": sum(1 for r in results if r.match_status == "MATCHED"),
         "PARTIAL": sum(1 for r in results if r.match_status == "PARTIAL"),
-        "GAP": sum(1 for r in results if r.match_status == "GAP"),
+        "CONTRADICTION": sum(1 for r in results if r.match_status == "CONTRADICTION"),
+        "GAP": sum(1 for r in results if r.match_status == "GAP" and r.in_radius),
         "REVIEW": sum(1 for r in results if r.match_status == "REVIEW"),
     }
 
@@ -105,7 +108,6 @@ def audit_files(
     draft_path: str | Path,
     output_dir: str | Path = "output",
 ) -> Dict[str, Any]:
-    """Ingest regulatory & draft files via Chakki, compile, match, and write outputs."""
     reg_p = Path(reg_path)
     draft_p = Path(draft_path)
     out_dir = Path(output_dir)
@@ -113,17 +115,13 @@ def audit_files(
 
     reg_chunks = ingest_document(reg_p)
     draft_chunks = ingest_document(draft_p)
-
     write_chunks_jsonl(reg_chunks, out_dir / "reg_chunks.jsonl")
     write_chunks_jsonl(draft_chunks, out_dir / "draft_chunks.jsonl")
 
-    reg_text = "\n\n".join(c.text for c in reg_chunks)
-    draft_text = "\n\n".join(c.text for c in draft_chunks)
-
     report = audit_texts(
-        reg_text=reg_text,
+        reg_text="\n\n".join(c.text for c in reg_chunks),
         reg_name=reg_p.name,
-        draft_text=draft_text,
+        draft_text="\n\n".join(c.text for c in draft_chunks),
         draft_name=draft_p.name,
     )
 
@@ -146,7 +144,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Lython Deterministic Audit Complete -> {args.out}")
     print(
         f"Summary: MATCHED={s['MATCHED']} | PARTIAL={s['PARTIAL']} | "
-        f"GAP={s['GAP']} | REVIEW={s['REVIEW']}"
+        f"CONTRADICTION={s['CONTRADICTION']} | GAP={s['GAP']} | REVIEW={s['REVIEW']}"
     )
     print(f"Ledger Integrity Verified: {report['ledger'].verify_integrity()}")
     return 0
