@@ -3,22 +3,36 @@
    Design tokens: monochrome grey/white spectrum, no blue.
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,500&family=Inter:wght@400;500;600;700&display=swap');
-
 :root{
   --paper:   #fafaf8;   /* page background */
   --fog:     #f0efec;   /* alt section background */
   --card:    #ffffff;   /* card surface */
   --line:    #dedcd8;   /* hairline rule */
-  --line-strong: #b8b5b0;
+  --line-strong: #8a867f;
   --ink:     #171614;   /* primary text */
   --charcoal:#524e48;   /* secondary text */
-  --ash:     #8d8880;   /* muted labels / captions */
+  --ash:     #6b665f;   /* muted labels / captions (WCAG AA contrast >= 5.3:1) */
   --ink-inv: #fafaf8;   /* text on dark */
   --shadow:  0 18px 30px -18px rgba(23,22,20,0.18);
   --shadow-lift: 0 24px 40px -16px rgba(23,22,20,0.22);
   --radius: 2px;
   --measure: 68ch;
+}
+
+.skip{
+  position:absolute;
+  left:-9999px;
+  top:0;
+  background:var(--ink);
+  color:var(--paper);
+  padding:10px 16px;
+  font-size:0.85rem;
+  font-weight:600;
+  z-index:100;
+}
+.skip:focus{
+  left:12px;
+  top:12px;
 }
 
 *{ box-sizing: border-box; }
@@ -153,7 +167,8 @@ nav.main-nav{
   transition: width .25s ease;
   margin-top: 3px;
 }
-.nav-item:hover > a.nav-trigger::after{ width: 100%; }
+.nav-item:hover > a.nav-trigger::after,
+.nav-item:focus-within > a.nav-trigger::after{ width: 100%; }
 
 .mega{
   position:absolute;
@@ -171,7 +186,8 @@ nav.main-nav{
   transition: opacity .22s ease, transform .22s ease;
 }
 .nav-item:hover .mega,
-.nav-item.open .mega{
+.nav-item.open .mega,
+.nav-item:focus-within .mega{
   opacity: 1;
   visibility: visible;
   transform: translateX(-50%) translateY(0);
@@ -541,4 +557,30 @@ a:focus-visible, button:focus-visible{
   height: 42px;
   width: auto;
   display: block;
+}
+
+.lython-note {
+  margin: 14px 0 0;
+  font-size: 0.8rem;
+  color: var(--ash);
+  max-width: 58ch;
+}
+
+@media print {
+  header.site-header,
+  #field,
+  .cta-row,
+  .dash-filters,
+  .skip,
+  .dd {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }

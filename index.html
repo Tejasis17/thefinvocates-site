@@ -3,9 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>The Finvocates — Regulatory Intelligence</title>
+<title>The Finvocates | Regulatory Intelligence</title>
 <meta name="description" content="The Finvocates is a regulatory intelligence platform tracking RBI, FCA, FSB and Supreme Court developments, and building Lython, a deterministic compiler for compliance operations.">
-<link rel="stylesheet" href="style.css">
+<link rel="canonical" href="https://thefinvocates.com/">
+<meta property="og:title" content="The Finvocates | Regulatory Intelligence">
+<meta property="og:description" content="The Finvocates is a regulatory intelligence platform tracking RBI, FCA, FSB and Supreme Court developments, and building Lython, a deterministic compiler for compliance operations.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://thefinvocates.com/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,500&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<noscript><style>.reveal{opacity:1!important;transform:none!important}.manifesto-words span{opacity:1!important;transform:none!important}</style></noscript>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Organization","name":"The Finvocates","url":"https://thefinvocates.com","founder":{"@type":"Person","name":"Chakradhar Kale"},"sameAs":["https://www.linkedin.com/company/thefinvocates/"]}
+</script>
 
 <style>
   /* =========================================================
@@ -96,23 +110,24 @@
 
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 
 <canvas id="field" aria-hidden="true"></canvas>
 
 <header class="site-header">
   <div class="wrap nav-row">
-    <a href="index.html" class="logo" aria-label="The Finvocates">
-  <img src="assets/The-Finvocates.svg" alt="The Finvocates">
-</a>
+    <a href="/index.html" class="logo" aria-label="The Finvocates">
+      <img src="/assets/The-Finvocates.svg" alt="The Finvocates">
+    </a>
 
-    <nav class="main-nav">
+    <nav class="main-nav" aria-label="Primary Navigation">
 
 <div class="nav-item">
-  <a href="consultations.html" class="nav-trigger">Consultations</a>
+  <a href="/consultations.html" class="nav-trigger">Consultations</a>
 
   <div class="mega">
 
-    <a class="mega-item" href="consultations.html">
+    <a class="mega-item" href="/consultations.html#sc-2026">
       <span class="mi-title">
         Supreme Court — AI in Courts Regulation, 2026
       </span>
@@ -121,7 +136,7 @@
       </span>
     </a>
 
-    <a class="mega-item" href="consultations.html">
+    <a class="mega-item" href="/consultations.html#rbi-governance">
       <span class="mi-title">
         RBI — Governance (Second Amendment) Directions
       </span>
@@ -130,7 +145,7 @@
       </span>
     </a>
 
-    <a class="mega-item" href="consultations.html">
+    <a class="mega-item" href="/consultations.html#fsb-ai">
       <span class="mi-title">
         FSB — Responsible Adoption of AI
       </span>
@@ -141,7 +156,7 @@
 
     <a
       class="mega-all"
-      href="consultations.html"
+      href="/consultations.html"
       style="
         display:flex;
         align-items:center;
@@ -157,7 +172,7 @@
 </div>
 
       <div class="nav-item">
-        <a href="articles.html" class="nav-trigger">Articles</a>
+        <a href="/articles.html" class="nav-trigger">Articles</a>
         <div class="mega" id="articles-mega">
           <div class="mega-item">
             <span class="mi-title">Loading…</span>
@@ -166,30 +181,41 @@
       </div>
 
 <div class="nav-item">
-  <a href="dashboard.html" class="nav-trigger">Worldwide Regulatory Dashboard</a>
+  <a href="/dashboard.html" class="nav-trigger">Dashboard</a>
   <div class="mega">
     <p class="about-blurb">Live headlines from 20 central banks, standard-setters, and market regulators — no summaries, no editorializing, just the update and a link to the source.</p>
-    <a class="mega-all" href="dashboard.html">
+    <a class="mega-all" href="/dashboard.html">
       <span>Open the dashboard</span>
       <span class="arrow">→</span>
     </a>
   </div>
 </div>
 
+<div class="nav-item">
+  <a href="/lython/index.html" class="nav-trigger">Lython</a>
+  <div class="mega">
+    <p class="about-blurb">Deterministic compiler for legal and regulatory drafts, in beta. Runs locally in your browser.</p>
+    <a class="mega-all" href="/lython/index.html">
+      <span>Open Lython</span>
+      <span class="arrow">→</span>
+    </a>
+  </div>
+</div>
+
 <div class="nav-item about-item">
-        <a href="philosophy.html" class="nav-trigger">Philosophy</a>
+        <a href="/philosophy.html" class="nav-trigger">Philosophy</a>
         <div class="mega">
           <p class="about-blurb">Moment. Mind. Memory. Why equality by structure shapes everything on this site.</p>
-          <a class="mega-all" href="philosophy.html"><span>Read the philosophy</span><span class="arrow">→</span></a>
+          <a class="mega-all" href="/philosophy.html"><span>Read the philosophy</span><span class="arrow">→</span></a>
         </div>
       </div>
 
             <div class="nav-item about-item">
-        <a href="about.html" class="nav-trigger">About</a>
+        <a href="/about.html" class="nav-trigger">About</a>
         <div class="mega">
-          <p class="about-blurb">Chakradhar Kale runs The Finvocates independently while working as a Compliance Trainee at a small finance bank and studying law at GLC Mumbai.</p>
+          <p class="about-blurb">Chakradhar Kale runs The Finvocates independently while studying law at GLC Mumbai (formerly Compliance Trainee at a small finance bank, Dec 2023 to Nov 2026).</p>
 
-          <a class="mega-all" href="about.html">
+          <a class="mega-all" href="/about.html">
             <span>Read the full story</span>
             <span class="arrow">→</span>
           </a>
@@ -199,6 +225,8 @@
     </nav>
   </div>
 </header>
+
+<main id="main">
 
 
 <section class="hero">
@@ -214,18 +242,19 @@
     </p>
 
     <div class="cta-row reveal in">
-      <a href="consultations.html" class="btn primary">
+      <a href="/consultations.html" class="btn primary">
         Read our consultations
       </a>
 
-      <a href="lython/index.html" class="btn ghost">
+      <a href="/lython/index.html" class="btn ghost">
         Launch Lython →
       </a>
 
-      <a href="about.html" class="btn ghost">
+      <a href="/about.html" class="btn ghost">
         About the project
       </a>
     </div>
+    <p class="lython-note reveal in">Lython (Beta): Maps drafts deterministically to regulatory text in your browser; not legal advice or operational compliance certification.</p>
     <svg class="dd scene" viewBox="0 0 900 200" aria-hidden="true">
       <path stroke="#d9962b" d="M404 150A46 46 0 0 1 496 150"/>
       <path stroke="#d9962b" d="M509 140L533 135M502 120L523 108M489 104L504 86M471 94L479 71M450 90V66M429 94L421 71M411 104L396 86M398 120L377 108M391 140L367 135"/>
@@ -379,8 +408,7 @@
     </p>
 
     <p class="reveal">
-      Follow along on LinkedIn and RBI regulatory updates from Lython
-      land in your feed.
+      Follow along on LinkedIn for regulatory commentary and updates on Lython.
     </p>
 
     <p class="reveal">
@@ -518,6 +546,7 @@
 
   </div>
 </section>
+</main>
 
 
 <footer class="site-footer">
@@ -530,7 +559,7 @@
     <div
       style="display:flex; gap:20px; align-items:center;"
     >
-      <a class="mail" href="philosophy.html">Philosophy</a>
+      <a class="mail" href="/philosophy.html">Philosophy</a>
 
       <a
         class="mail"
@@ -553,8 +582,8 @@
 </footer>
 
 
-<script src="script.js"></script>
-<script src="dashboard.js"></script>
+<script src="/script.js"></script>
+<script src="/dashboard.js"></script>
 
 <script>
   renderFolderFeed({

@@ -1,17 +1,21 @@
 // ============================================================
 // THE FINVOCATES — shared script
-//
-// >>> FILL THESE IN ONCE YOU CREATE YOUR GITHUB REPO <<<
-// Example: if your repo lives at github.com/chakskale/finvocates-site
-//   GITHUB_USER = "chakskale"
-//   GITHUB_REPO = "finvocates-site"
 // ============================================================
-const GITHUB_USER = "YOUR-GITHUB-USERNAME";
-const GITHUB_REPO = "YOUR-REPO-NAME";
-const ARTICLES_FOLDER = "articles"; // drop .md or .pdf files here — filename becomes the title
+const GITHUB_USER = "Tejasis17";
+const GITHUB_REPO = "thefinvocates-site";
+const ARTICLES_FOLDER = "articles";
 const BRANCH = "main";
 
 // ---------- helpers ----------
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 /** "RBI-Master-Direction-KYC-2026.pdf" -> "RBI Master Direction KYC 2026" */
 function humanizeFilename(filename) {
@@ -28,7 +32,7 @@ function kindFromFilename(filename) {
   return "FILE";
 }
 
-function formatDate(iso) {
+function formatFileDate(iso) {
   if (!iso) return "";
   const d = new Date(iso);
   if (isNaN(d)) return "";
@@ -45,15 +49,16 @@ async function fetchFolderContents(folder) {
   if (!Array.isArray(data)) throw new Error("Unexpected response shape");
   return data
     .filter((item) => item.type === "file" && !item.name.startsWith(".") && item.name.toLowerCase() !== "readme.md")
-    .sort((a, b) => b.name.localeCompare(a.name)); // newest-looking filenames first if date-prefixed
+    .sort((a, b) => b.name.localeCompare(a.name));
 }
 
 function cardHTML(item) {
-  const title = humanizeFilename(item.name);
-  const kind = kindFromFilename(item.name);
+  const title = escapeHtml(humanizeFilename(item.name));
+  const kind = escapeHtml(kindFromFilename(item.name));
   const isPdf = kind === "PDF";
-  const href = isPdf ? item.download_url : item.html_url;
-  const dl = isPdf ? `download="${item.name}"` : `target="_blank" rel="noopener"`;
+  const href = escapeHtml(isPdf ? item.download_url : item.html_url);
+  const safeName = escapeHtml(item.name);
+  const dl = isPdf ? `download="${safeName}"` : `target="_blank" rel="noopener"`;
   const label = isPdf ? "Download PDF ↓" : "Read on GitHub →";
   return `
     <a class="card reveal" href="${href}" ${dl}>
@@ -64,11 +69,12 @@ function cardHTML(item) {
 }
 
 function miniItemHTML(item) {
-  const title = humanizeFilename(item.name);
-  const kind = kindFromFilename(item.name);
+  const title = escapeHtml(humanizeFilename(item.name));
+  const kind = escapeHtml(kindFromFilename(item.name));
   const isPdf = kind === "PDF";
-  const href = isPdf ? item.download_url : item.html_url;
-  const dl = isPdf ? `download="${item.name}"` : `target="_blank" rel="noopener"`;
+  const href = escapeHtml(isPdf ? item.download_url : item.html_url);
+  const safeName = escapeHtml(item.name);
+  const dl = isPdf ? `download="${safeName}"` : `target="_blank" rel="noopener"`;
   return `
     <a class="mega-item" href="${href}" ${dl}>
       <span class="mi-title">${title}</span>
@@ -76,12 +82,6 @@ function miniItemHTML(item) {
     </a>`;
 }
 
-/**
- * Renders a live feed from a GitHub repo folder into a container.
- * gridSelector: full-page grid (e.g. on articles.html)
- * megaSelector: small nav-dropdown preview list (optional)
- * limit: how many items the mega preview shows
- */
 async function renderFolderFeed({ folder, gridSelector, megaSelector, limit = 3, emptyLabel = "content" }) {
   const grid = gridSelector ? document.querySelector(gridSelector) : null;
   const mega = megaSelector ? document.querySelector(megaSelector) : null;
@@ -90,7 +90,7 @@ async function renderFolderFeed({ folder, gridSelector, megaSelector, limit = 3,
     const items = await fetchFolderContents(folder);
 
     if (items.length === 0) {
-      if (grid) grid.innerHTML = `<div class="empty-state">No ${emptyLabel} posted yet. Check back soon.</div>`;
+      if (grid) grid.innerHTML = `<div class="empty-state">No ${escapeHtml(emptyLabel)} posted yet. Check back soon.</div>`;
       if (mega) mega.innerHTML = `<div class="mega-item"><span class="mi-title">Nothing posted yet</span></div>`;
       return;
     }
@@ -102,10 +102,10 @@ async function renderFolderFeed({ folder, gridSelector, megaSelector, limit = 3,
   } catch (err) {
     console.error("Could not load feed:", err);
     if (grid) {
-      grid.innerHTML = `<div class="empty-state">Live feed isn't connected yet — add your GitHub username and repo name in script.js, then push a file into /${folder}.</div>`;
+      grid.innerHTML = `<div class="empty-state">Articles are loading slowly, please refresh.</div>`;
     }
     if (mega) {
-      mega.innerHTML = `<div class="mega-item"><span class="mi-title">Feed not connected yet</span></div>`;
+      mega.innerHTML = `<div class="mega-item"><span class="mi-title">Feed temporarily unavailable</span></div>`;
     }
   }
 }
@@ -132,9 +132,9 @@ function observeReveals() {
   els.forEach((el) => io.observe(el));
 }
 
-// ---------- touch-friendly nav (tap to open mega menu) ----------
+// ---------- touch & keyboard nav support ----------
 
-function setupNavTouchSupport() {
+function setupNavSupport() {
   const items = document.querySelectorAll(".nav-item");
   items.forEach((item) => {
     const trigger = item.querySelector(".nav-trigger");
@@ -152,14 +152,24 @@ function setupNavTouchSupport() {
       }
     });
   });
+
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".nav-item")) {
       items.forEach((i) => i.classList.remove("open"));
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      items.forEach((i) => i.classList.remove("open"));
+      if (document.activeElement && document.activeElement.closest(".nav-item")) {
+        document.activeElement.blur();
+      }
     }
   });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
   observeReveals();
-  setupNavTouchSupport();
+  setupNavSupport();
 });

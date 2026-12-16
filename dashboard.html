@@ -3,53 +3,89 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Worldwide Regulatory Dashboard — The Finvocates</title>
+<title>Worldwide Regulatory Dashboard | The Finvocates</title>
 <meta name="description" content="Live regulatory updates aggregated from 20 central banks, standard-setters, and market regulators worldwide.">
-<link rel="stylesheet" href="style.css">
+<link rel="canonical" href="https://thefinvocates.com/dashboard.html">
+<meta property="og:title" content="Worldwide Regulatory Dashboard | The Finvocates">
+<meta property="og:description" content="Live regulatory updates aggregated from 20 central banks, standard-setters, and market regulators worldwide.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://thefinvocates.com/dashboard.html">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,500&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<noscript><style>.reveal{opacity:1!important;transform:none!important}</style></noscript>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 
 <header class="site-header">
   <div class="wrap nav-row">
-    <a href="index.html" class="logo" aria-label="The Finvocates">
-  <img src="assets/The-Finvocates.svg" alt="The Finvocates">
-</a>
-    <nav class="main-nav">
+    <a href="/index.html" class="logo" aria-label="The Finvocates">
+      <img src="/assets/The-Finvocates.svg" alt="The Finvocates">
+    </a>
+    <nav class="main-nav" aria-label="Primary Navigation">
       <div class="nav-item">
-        <a href="consultations.html" class="nav-trigger">Consultations</a>
+        <a href="/consultations.html" class="nav-trigger">Consultations</a>
         <div class="mega">
-          <a class="mega-item" href="consultations.html">
+          <a class="mega-item" href="/consultations.html#sc-2026">
             <span class="mi-title">Supreme Court — AI in Courts Regulation, 2026</span>
             <span class="mi-meta">40 clause-specific comments</span>
           </a>
-          <a class="mega-item" href="consultations.html">
+          <a class="mega-item" href="/consultations.html#rbi-governance">
             <span class="mi-title">RBI — Governance (Second Amendment) Directions</span>
             <span class="mi-meta">Commercial Banks &amp; SFBs</span>
           </a>
-          <a class="mega-item" href="consultations.html">
+          <a class="mega-item" href="/consultations.html#fsb-ai">
             <span class="mi-title">FSB — Responsible Adoption of AI</span>
             <span class="mi-meta">All 7 questions answered</span>
           </a>
-          <a class="mega-all" href="consultations.html">
+          <a class="mega-all" href="/consultations.html">
             <span>View all consultations</span>
             <span class="arrow">→</span>
           </a>
         </div>
       </div>
       <div class="nav-item">
-        <a href="articles.html" class="nav-trigger">Articles</a>
+        <a href="/articles.html" class="nav-trigger">Articles</a>
         <div class="mega" id="articles-mega">
           <div class="mega-item"><span class="mi-title">Loading…</span></div>
         </div>
       </div>
       <div class="nav-item">
-        <a href="dashboard.html" class="nav-trigger">Worldwide Regulatory Dashboard</a>
+        <a href="/dashboard.html" class="nav-trigger">Dashboard</a>
+        <div class="mega">
+          <p class="about-blurb">Live headlines from 20 central banks, standard-setters, and market regulators — no summaries, no editorializing, just the update and a link to the source.</p>
+          <a class="mega-all" href="/dashboard.html">
+            <span>Open the dashboard</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+      <div class="nav-item">
+        <a href="/lython/index.html" class="nav-trigger">Lython</a>
+        <div class="mega">
+          <p class="about-blurb">Deterministic compiler for legal and regulatory drafts, in beta. Runs locally in your browser.</p>
+          <a class="mega-all" href="/lython/index.html">
+            <span>Open Lython</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
       </div>
       <div class="nav-item about-item">
-        <a href="about.html" class="nav-trigger">About</a>
+        <a href="/philosophy.html" class="nav-trigger">Philosophy</a>
         <div class="mega">
-          <p class="about-blurb">Chakradhar Kale runs The Finvocates independently while working as a Compliance Trainee at a small finance bank and studying law at GLC Mumbai.</p>
-          <a class="mega-all" href="about.html">
+          <p class="about-blurb">Moment. Mind. Memory. Why equality by structure shapes everything on this site.</p>
+          <a class="mega-all" href="/philosophy.html"><span>Read the philosophy</span><span class="arrow">→</span></a>
+        </div>
+      </div>
+      <div class="nav-item about-item">
+        <a href="/about.html" class="nav-trigger">About</a>
+        <div class="mega">
+          <p class="about-blurb">Chakradhar Kale runs The Finvocates independently while studying law at GLC Mumbai (formerly Compliance Trainee at a small finance bank, Dec 2023 to Nov 2026).</p>
+          <a class="mega-all" href="/about.html">
             <span>Read the full story</span>
             <span class="arrow">→</span>
           </a>
@@ -59,6 +95,7 @@
   </div>
 </header>
 
+<main id="main">
 <section class="dash-head">
   <div class="wrap">
     <p class="eyebrow reveal in">Live</p>
@@ -66,7 +103,7 @@
     <p class="lede reveal in">Headline, source, and timestamp, aggregated from 20 central banks, standard-setters, and market regulators worldwide. No summarizing, no editorializing. Click through to read the original.</p>
     <div class="dash-status reveal in">
       <span class="dash-dot" id="dash-dot"></span>
-      <span id="dash-status-text">Connecting…</span>
+      <span id="dash-status-text" aria-live="polite">Connecting…</span>
     </div>
     <div class="dash-filters" id="dash-filters"></div>
   </div>
@@ -84,22 +121,24 @@
 <section class="dash-disclaimer">
   <div class="wrap">
     <p class="eyebrow reveal" style="margin-bottom:10px;">Disclaimer</p>
-    <p class="reveal">This dashboard aggregates publicly available headlines directly from each regulator's own RSS feed and links back to the original source. No content is reproduced or summarized here. By design, no updates are archived, meaning only the current RSS feed from all sources is visible. Update frequency depends on each regulator's own publishing schedule and feed availability, and a source may be briefly unavailable without affecting the rest of the dashboard. This tool has no association with, and is not endorsed by, any regulator or standard-setting body listed here. It is an independent, personal project for research and informational purposes only, and is not a substitute for checking each authority's official website.</p>
+    <p class="reveal">This dashboard aggregates publicly available headlines directly from each regulator's own RSS feed and links back to the original source. Requests to regulator feeds pass through public third-party relay services (rss2json / allorigins). No content is reproduced or summarized here. By design, no updates are archived, meaning only the current RSS feed from all sources is visible. Update frequency depends on each regulator's own publishing schedule and feed availability, and a source may be briefly unavailable without affecting the rest of the dashboard. This tool has no association with, and is not endorsed by, any regulator or standard-setting body listed here. It is an independent, personal project for research and informational purposes only, and is not a substitute for checking each authority's official website.</p>
   </div>
 </section>
+</main>
 
 <footer class="site-footer">
   <div class="wrap foot-row">
     <span class="fine">© 2026 The Finvocates. Independently run by Chakradhar Kale.</span>
     <div style="display:flex; gap:20px; align-items:center;">
+      <a class="mail" href="/philosophy.html">Philosophy</a>
       <a class="mail" href="https://www.linkedin.com/company/thefinvocates/" target="_blank" rel="noopener">LinkedIn</a>
       <a class="mail" href="mailto:chakradhar@thefinvocates.com">chakradhar@thefinvocates.com</a>
     </div>
   </div>
 </footer>
 
-<script src="script.js"></script>
-<script src="dashboard.js"></script>
+<script src="/script.js"></script>
+<script src="/dashboard.js"></script>
 <script>
   renderFolderFeed({ folder: ARTICLES_FOLDER, megaSelector: "#articles-mega", limit: 3, emptyLabel: "articles" });
 </script>
