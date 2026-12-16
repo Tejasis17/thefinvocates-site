@@ -20,6 +20,7 @@ const errorBanner = document.getElementById("error-banner");
 
 const statMatched = document.getElementById("stat-matched");
 const statPartial = document.getElementById("stat-partial");
+const statContradiction = document.getElementById("stat-contradiction");
 const statGap = document.getElementById("stat-gap");
 const statReview = document.getElementById("stat-review");
 
@@ -37,8 +38,8 @@ const printBtn = document.getElementById("btn-print");
 const state = {
   regName: "regulation.txt",
   draftName: "draft.txt",
-  regUnits: null,
-  draftUnits: null,
+  regSegmented: null,
+  draftSegmented: null,
   lastAudit: null,
   matrixFilter: "ALL",
 };
@@ -76,12 +77,13 @@ async function handleFileUpload(inputEl, textEl, statusEl, targetKey) {
     textEl.value = ingested.text;
     if (targetKey === "reg") {
       state.regName = ingested.name;
-      state.regUnits = ingested.units;
+      state.regSegmented = { units: ingested.units, filteredUnits: ingested.filteredUnits || [] };
     } else {
       state.draftName = ingested.name;
-      state.draftUnits = ingested.units;
+      state.draftSegmented = { units: ingested.units, filteredUnits: ingested.filteredUnits || [] };
     }
-    statusEl.textContent = `Loaded ${ingested.name} (${ingested.units.length} sentence units)`;
+    const skipped = (ingested.filteredUnits || []).length;
+    statusEl.textContent = `Loaded ${ingested.name} (${ingested.units.length} complete sentences; ${skipped} non-sentences filtered)`;
   } catch (err) {
     statusEl.classList.add("error");
     statusEl.textContent = err.message || String(err);
@@ -93,10 +95,10 @@ regFileEl.addEventListener("change", () => handleFileUpload(regFileEl, regTextEl
 draftFileEl.addEventListener("change", () => handleFileUpload(draftFileEl, draftTextEl, draftStatusEl, "draft"));
 
 regTextEl.addEventListener("input", () => {
-  state.regUnits = null;
+  state.regSegmented = null;
 });
 draftTextEl.addEventListener("input", () => {
-  state.draftUnits = null;
+  state.draftSegmented = null;
 });
 
 function executeAudit() {
@@ -113,13 +115,14 @@ function executeAudit() {
     regName: state.regName,
     draftText,
     draftName: state.draftName,
-    regUnits: state.regUnits,
-    draftUnits: state.draftUnits,
+    regUnits: state.regSegmented,
+    draftUnits: state.draftSegmented,
   });
   state.lastAudit = audit;
 
   statMatched.textContent = audit.summary.MATCHED;
   statPartial.textContent = audit.summary.PARTIAL;
+  if (statContradiction) statContradiction.textContent = audit.summary.CONTRADICTION;
   statGap.textContent = audit.summary.GAP;
   statReview.textContent = audit.summary.REVIEW;
 
@@ -136,8 +139,8 @@ loadDemoBtn.addEventListener("click", () => {
   clearError();
   state.regName = DEMO_REGULATION_NAME;
   state.draftName = DEMO_DRAFT_NAME;
-  state.regUnits = null;
-  state.draftUnits = null;
+  state.regSegmented = null;
+  state.draftSegmented = null;
   regTextEl.value = DEMO_REGULATION_TEXT;
   draftTextEl.value = DEMO_DRAFT_TEXT;
   regStatusEl.textContent = `Demo loaded: ${DEMO_REGULATION_NAME}`;
@@ -156,8 +159,8 @@ clearBtn.addEventListener("click", () => {
   draftTextEl.value = "";
   regStatusEl.textContent = "Awaiting PDF / TXT upload, paste, or voice dictation";
   draftStatusEl.textContent = "Awaiting TXT / DOCX / PDF upload, paste, or voice dictation";
-  state.regUnits = null;
-  state.draftUnits = null;
+  state.regSegmented = null;
+  state.draftSegmented = null;
   state.lastAudit = null;
   resultsSection.classList.add("hidden");
 });
@@ -222,8 +225,8 @@ function setupDictation(btn, textEl, statusEl, targetKey) {
       if (!clean) return;
       const existing = textEl.value.trimEnd();
       textEl.value = existing ? `${existing} ${clean}` : clean;
-      if (targetKey === "reg") state.regUnits = null;
-      else state.draftUnits = null;
+      if (targetKey === "reg") state.regSegmented = null;
+      else state.draftSegmented = null;
     };
 
     recognition.onerror = (event) => {

@@ -10,7 +10,7 @@
  *   and loud failure for scanned/image-only PDFs.
  */
 
-import { segmentDocument } from "./lython_core.js";
+import { segmentDocumentWithGate } from "./lython_core.js";
 
 let pdfjsLibPromise = null;
 
@@ -179,27 +179,32 @@ export async function ingestUploadedFile(file) {
   if (ext === "txt" || ext === "md" || ext === "ck") {
     const text = await file.text();
     if (!text.trim()) throw new Error(`LOUD_FAIL: Uploaded file '${file.name}' is empty.`);
-    return { text, name: file.name, units: segmentDocument(text, 1) };
+    const seg = segmentDocumentWithGate(text, 1);
+    return { text, name: file.name, units: seg.units, filteredUnits: seg.filteredUnits };
   }
   if (ext === "docx") {
     const text = await extractDocxText(await file.arrayBuffer());
-    return { text, name: file.name, units: segmentDocument(text, 1) };
+    const seg = segmentDocumentWithGate(text, 1);
+    return { text, name: file.name, units: seg.units, filteredUnits: seg.filteredUnits };
   }
   if (ext === "pdf") {
     const { text, pageTexts } = await extractPdfText(await file.arrayBuffer());
     const units = [];
+    const filteredUnits = [];
     let pOffset = 0;
     pageTexts.forEach((pText, idx) => {
-      const pageUnits = segmentDocument(pText, idx + 1).map((u) => ({
+      const seg = segmentDocumentWithGate(pText, idx + 1);
+      const pageUnits = seg.units.map((u) => ({
         ...u,
         paragraph_id: u.paragraph_id + pOffset,
       }));
+      seg.filteredUnits.forEach((f) => filteredUnits.push({ ...f, paragraph_id: f.paragraph_id + pOffset }));
       if (pageUnits.length) {
         pOffset = pageUnits[pageUnits.length - 1].paragraph_id;
         units.push(...pageUnits);
       }
     });
-    return { text, name: file.name, units };
+    return { text, name: file.name, units, filteredUnits };
   }
   throw new Error(`LOUD_FAIL: Unsupported format '.${ext}'. Accepted: .pdf, .docx, .txt, .md`);
 }
