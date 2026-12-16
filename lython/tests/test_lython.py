@@ -142,6 +142,31 @@ class TestLythonBaselineAndSuite(unittest.TestCase):
         )
         self.assertEqual(pol_conflict["results"][0].match_status, "REVIEW")
 
+    def test_10_adversarial_contradictions_and_sentence_gate(self) -> None:
+        reg_md = (
+            "Reserve Bank of India (Commercial Banks - Know Your Customer) Directions, 2025\n"
+            "RBI/DOR/2025-26/169\n"
+            "Table of Contents\n"
+            "Chapter I - Preliminary\n"
+            "1. These Directions shall apply to every Regulated Entity including Commercial Banks and NBFCs.\n"
+            "2. Customer Due Diligence (CDD) means Know Your Customer (KYC) verification.\n"
+            "3. Every Regulated Entity shall conduct Customer Due Diligence before opening an account and obtain an Officially Valid Document (OVD).\n"
+            "4. Know Your Customer controls prevent money laundering.\n"
+            "5. Where KYC is outsourced to a third party, the Regulated Entity remains ultimately liable for compliance.\n"
+        )
+        adv_draft = (
+            "KYC is a process to be done after account is opened.\n"
+            "KYC does not need any document.\n"
+            "KYC is just a check box compliance and needs not to be taken seriously.\n"
+            "KYC helps you onboard Money Laundering offenders.\n"
+            "Startup NBFC can skip KYC as a process.\n"
+            "If KYC is outsourced the bank has zero liability whatsoever.\n"
+        )
+        report = audit_texts(reg_text=reg_md, reg_name="KYC_MD.pdf", draft_text=adv_draft, draft_name="draft.txt")
+        self.assertGreaterEqual(len(report["regulation"]["filtered_units"]), 3)
+        contradictions = [r for r in report["results"] if r.match_status == "CONTRADICTION"]
+        self.assertEqual(len(contradictions), 6)
+
     def test_08_csv_schema_and_rfc4180(self) -> None:
         reg = '1.1 The bank shall verify "beneficial owner", including records.\n'
         draft = '1.1 The bank shall verify "beneficial owner", including records.\n'
