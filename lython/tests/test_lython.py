@@ -166,6 +166,8 @@ class TestLythonBaselineAndSuite(unittest.TestCase):
         self.assertGreaterEqual(len(report["regulation"]["filtered_units"]), 3)
         contradictions = [r for r in report["results"] if r.match_status == "CONTRADICTION"]
         self.assertEqual(len(contradictions), 6)
+        validate_ck(report["regulation"]["ck"])
+        validate_ck(report["draft"]["ck"])
 
     def test_08_csv_schema_and_rfc4180(self) -> None:
         reg = '1.1 The bank shall verify "beneficial owner", including records.\n'
