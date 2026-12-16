@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
   <title>Lython Self-Test Suite | The Finvocates</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" />
@@ -12,12 +14,12 @@
 <body>
   <header class="site-header">
     <div class="header-inner">
-      <a class="logo-wordmark" href="https://thefinvocates.com/">
+      <a class="logo-wordmark" href="/index.html">
         <span class="the">The</span>
         <span class="finvocates">Finvocates</span>
       </a>
       <nav class="main-nav">
-        <a href="../index.html">Back to Lython Redliner</a>
+        <a href="/lython/index.html">Back to Lython Redliner</a>
       </nav>
     </div>
   </header>
@@ -175,6 +177,12 @@
       assert(audit.regulation.filteredUnits.length >= 3, "Expected TOC/headers filtered out");
       const ctrs = audit.results.filter((r) => r.match_status === "CONTRADICTION");
       assert(ctrs.length === 6, `Expected 6 contradictions, got ${ctrs.length}`);
+      // Ensure zero derived atoms lack parent lineage (J1 / A6 parity check)
+      const orphanDerived = [...audit.regulation.atoms, ...audit.draft.atoms].filter((a) => a.derived && (!a.parents || !a.parents.length));
+      assert(orphanDerived.length === 0, `Derived atoms missing parents: ${orphanDerived.length}`);
+      const baseAudit = compileDocument(BASELINE, "base.txt", "REGULATION");
+      const baseOrphans = baseAudit.atoms.filter((a) => a.derived && (!a.parents || !a.parents.length));
+      assert(baseOrphans.length === 0, "Baseline derived atoms must all have parent lineage");
     });
 
     let passed = 0;
