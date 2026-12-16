@@ -383,6 +383,7 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 
 .stat-card.matched { border-top-color: var(--matched-border); }
 .stat-card.partial { border-top-color: var(--partial-border); }
+.stat-card.contradiction { border-top-color: var(--gap-border); background: #fdf6f5; }
 .stat-card.gap { border-top-color: var(--gap-border); }
 .stat-card.review { border-top-color: var(--review-border); }
 
@@ -404,7 +405,8 @@ button:focus-visible, input:focus-visible, a:focus-visible {
   color: var(--ink);
 }
 
-.stat-card.gap .stat-value { color: var(--gap-ink); }
+.stat-card.gap .stat-value,
+.stat-card.contradiction .stat-value { color: var(--gap-ink); }
 .stat-card.partial .stat-value { color: var(--partial-ink); }
 .stat-card.matched .stat-value { color: var(--matched-ink); }
 
@@ -455,6 +457,7 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 
 .badge-MATCHED { background: var(--matched-bg); color: var(--matched-ink); border-color: var(--matched-border); }
 .badge-PARTIAL { background: var(--partial-bg); color: var(--partial-ink); border-color: var(--partial-border); }
+.badge-CONTRADICTION { background: var(--gap-ink); color: #ffffff; border-color: var(--gap-ink); }
 .badge-GAP { background: var(--gap-bg); color: var(--gap-ink); border-color: var(--gap-border); }
 .badge-REVIEW { background: var(--review-bg); color: var(--review-ink); border-color: var(--review-border); }
 
