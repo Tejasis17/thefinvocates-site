@@ -16,19 +16,43 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--ink:#171614;--soft:#524e48;--gold:#b8b5b0;--line:#dedcd8;--rose:#c4577a;--teal:#23899a;--iris:#6c63c7;--display:'Playfair Display',Georgia,serif}
+:root{color-scheme:light;--paper:#fafaf8;--fog:#f0efec;--card:#ffffff;--ink:#171614;--charcoal:#524e48;--ash:#6b665f;--soft:#524e48;--gold:#b8b5b0;--line:#dedcd8;--line-strong:#8a867f;--shadow-lift:0 24px 40px -16px rgba(23,22,20,0.22);--radius:2px;--rose:#c4577a;--teal:#23899a;--iris:#6c63c7;--display:'Playfair Display',Georgia,serif}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;background:#fff;scroll-padding-top:70px}
 body{color:var(--ink);font:400 clamp(1.05rem,2vw,1.2rem)/1.8 'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-nav,main,footer{position:relative}
-nav{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px;padding:calc(12px + env(safe-area-inset-top,0px)) 24px 12px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);font-size:.95rem}
-nav b{font:700 1.5rem var(--display)}
-nav b i{font-weight:500;font-size:.85rem;margin-right:4px}
-nav>a{background:none}
-a{color:inherit;text-decoration:none;background:linear-gradient(var(--gold),var(--gold)) 0 100%/0 1px no-repeat;transition:background-size .4s}
-a:hover,a:focus-visible{background-size:100% 1px}
-nav span a{margin-right:16px}
+main,footer{position:relative}
+.skip{position:absolute;left:-9999px;top:0;background:var(--ink);color:var(--paper);padding:10px 16px;font-size:.85rem;font-weight:600;z-index:100;text-decoration:none}
+.skip:focus{left:12px;top:12px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 32px}
+header.site-header{position:sticky;top:0;z-index:50;background:rgba(250,250,248,.92);backdrop-filter:saturate(140%) blur(6px);border-bottom:1px solid var(--line);font-size:16px;line-height:1.6}
+.site-header a{color:inherit;text-decoration:none}
+.nav-row{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+.logo{display:flex;flex-direction:column;line-height:.92;letter-spacing:.01em}
+.logo img{height:42px;width:auto;display:block}
+nav.main-nav{display:flex;align-items:center;gap:6px}
+.nav-item{position:relative}
+.nav-item>a.nav-trigger{display:inline-block;padding:10px 16px;font-size:.86rem;font-weight:600;letter-spacing:.02em;color:var(--ink);border-radius:var(--radius);transition:color .2s ease}
+.nav-item>a.nav-trigger:hover{color:var(--charcoal)}
+.nav-item>a.nav-trigger::after{content:"";display:block;width:0%;height:1px;background:var(--ink);transition:width .25s cubic-bezier(.22,.61,.36,1);margin-top:3px}
+.nav-item:hover>a.nav-trigger::after,.nav-item:focus-within>a.nav-trigger::after{width:100%}
+.mega{position:absolute;top:calc(100% + 12px);left:50%;transform:translateX(-50%) translateY(6px);width:360px;max-width:calc(100vw - 48px);background:var(--card);border:1px solid var(--line);border-bottom:1px solid var(--line)!important;box-shadow:var(--shadow-lift);padding:18px;opacity:0;visibility:hidden;transition:opacity .22s ease,transform .22s ease;text-align:left}
+.nav-item:hover .mega,.nav-item.open .mega,.nav-item:focus-within .mega{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0)}
+.mega .mega-item{display:block;padding:10px 8px;border-bottom:1px solid var(--line)}
+.mega .mega-item:last-of-type{border-bottom:none}
+.mega .mega-item .mi-title{display:block;font-size:.88rem;font-weight:600;color:var(--ink)}
+.mega .mega-item .mi-meta{display:block;font-size:.72rem;color:var(--ash);margin-top:2px;text-transform:uppercase;letter-spacing:.06em}
+.mega .mega-item:hover .mi-title{color:var(--charcoal)}
+.mega .mega-all{display:flex!important;align-items:center;justify-content:space-between;white-space:nowrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line-strong);border-bottom:none!important;font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.mega .mega-all .arrow{transition:transform .2s ease}
+.mega .mega-all:hover .arrow{transform:translateX(5px)}
+.nav-item.about-item .mega{width:320px}
+.mega .about-blurb{font-size:.86rem;color:var(--charcoal);margin:0;line-height:1.6}
+@media (max-width:760px){.nav-row{flex-wrap:wrap;gap:10px}nav.main-nav{flex-wrap:wrap}}
+@media (max-width:480px){.wrap{padding:0 20px}.nav-item>a.nav-trigger{padding:10px 8px;font-size:.78rem}.logo img{height:34px}}
+a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+main a,footer a{color:inherit;text-decoration:none;background:linear-gradient(var(--gold),var(--gold)) 0 100%/0 1px no-repeat;transition:background-size .4s}
+main a:hover,main a:focus-visible,footer a:hover,footer a:focus-visible{background-size:100% 1px}
 section{max-width:680px;margin:auto;padding:clamp(70px,11vh,130px) 24px;text-align:center}
 section+section{border-top:1px solid var(--line)}
 h1,h2,.big{font-family:var(--display);font-weight:500;line-height:1.2;text-wrap:balance}
@@ -78,8 +102,83 @@ footer small{display:block;font:400 .9rem 'Inter',sans-serif;color:var(--soft)}
 </head>
 <body>
 <canvas id="field" aria-hidden="true"></canvas>
-<nav aria-label="Primary Navigation"><a href="/index.html" aria-label="The Finvocates home"><b><i>The</i>Finvocates</b></a><span><a href="#moment">Moment</a><a href="#elements">Five elements</a><a href="#promise">Our promise</a><a href="/consultations.html">Consultations</a><a href="/articles.html">Articles</a><a href="/dashboard.html">Dashboard</a><a href="/lython/index.html">Lython</a><a href="/about.html">About</a></span></nav>
-<main>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap nav-row">
+    <a href="/index.html" class="logo" aria-label="The Finvocates">
+      <img src="/assets/The-Finvocates.svg" alt="The Finvocates">
+    </a>
+    <nav class="main-nav" aria-label="Primary Navigation">
+      <div class="nav-item">
+        <a href="/consultations.html" class="nav-trigger">Consultations</a>
+        <div class="mega">
+          <a class="mega-item" href="/consultations.html#sc-2026">
+            <span class="mi-title">Supreme Court — AI in Courts Regulation, 2026</span>
+            <span class="mi-meta">40 clause-specific comments</span>
+          </a>
+          <a class="mega-item" href="/consultations.html#rbi-governance">
+            <span class="mi-title">RBI — Governance (Second Amendment) Directions</span>
+            <span class="mi-meta">Commercial Banks &amp; SFBs</span>
+          </a>
+          <a class="mega-item" href="/consultations.html#fsb-ai">
+            <span class="mi-title">FSB — Responsible Adoption of AI</span>
+            <span class="mi-meta">All 7 questions answered</span>
+          </a>
+          <a class="mega-all" href="/consultations.html">
+            <span>View all consultations</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+      <div class="nav-item">
+        <a href="/articles.html" class="nav-trigger">Articles</a>
+        <div class="mega" id="articles-mega">
+          <div class="mega-item"><span class="mi-title">Loading…</span></div>
+        </div>
+      </div>
+      <div class="nav-item">
+        <a href="/dashboard.html" class="nav-trigger">Dashboard</a>
+        <div class="mega">
+          <p class="about-blurb">Live headlines from 20 central banks, standard-setters, and market regulators — no summaries, no editorializing, just the update and a link to the source.</p>
+          <a class="mega-all" href="/dashboard.html">
+            <span>Open the dashboard</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+      <div class="nav-item">
+        <a href="/lython/index.html" class="nav-trigger">Lython</a>
+        <div class="mega">
+          <p class="about-blurb">Deterministic compiler for legal and regulatory drafts, in beta. Runs locally in your browser.</p>
+          <a class="mega-all" href="/lython/index.html">
+            <span>Open Lython</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+      <div class="nav-item about-item">
+        <a href="/philosophy.html" class="nav-trigger">Philosophy</a>
+        <div class="mega">
+          <p class="about-blurb">Moment. Mind. Memory. Why equality by structure shapes everything on this site.</p>
+          <a class="mega-all" href="/philosophy.html"><span>Read the philosophy</span><span class="arrow">→</span></a>
+        </div>
+      </div>
+      <div class="nav-item about-item">
+        <a href="/about.html" class="nav-trigger">About</a>
+        <div class="mega">
+          <p class="about-blurb">Chakradhar Kale runs The Finvocates independently while studying law at GLC Mumbai (formerly Compliance Trainee at a small finance bank, Dec 2023 to Nov 2026).</p>
+          <a class="mega-all" href="/about.html">
+            <span>Read the full story</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
 
 <section class="hero" id="moment">
 <h1><span>Moment.</span><span>Mind.</span><span>Memory.</span></h1>
@@ -216,6 +315,14 @@ addEventListener('touchend',leave);
 document.documentElement.addEventListener('mouseleave',leave);
 addEventListener('resize',size);
 size();if(!still)requestAnimationFrame(draw);
+</script>
+<script src="/script.js" defer></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  if (typeof renderFolderFeed === "function") {
+    renderFolderFeed({ folder: ARTICLES_FOLDER, megaSelector: "#articles-mega", limit: 3, emptyLabel: "articles" });
+  }
+});
 </script>
 </body>
 </html>

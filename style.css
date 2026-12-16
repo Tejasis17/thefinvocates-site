@@ -122,20 +122,6 @@ header.site-header{
   line-height: 0.92;
   letter-spacing: 0.01em;
 }
-.logo .the{
-  font-family:'Playfair Display', serif;
-  font-style: italic;
-  font-weight:500;
-  font-size: 0.85rem;
-  color: var(--ash);
-  margin-left: 2px;
-}
-.logo .finvocates{
-  font-family:'Playfair Display', serif;
-  font-weight:700;
-  font-size: 1.7rem;
-  color: var(--ink);
-}
 
 nav.main-nav{
   display:flex;
@@ -302,7 +288,7 @@ nav.main-nav{
 @media (max-width: 480px){
   .wrap{ padding: 0 20px; }
   .nav-item > a.nav-trigger{ padding: 10px 8px; font-size: 0.78rem; }
-  .logo .finvocates{ font-size: 1.35rem; }
+  .logo img{ height: 34px; }
 }
 
 /* ---------- section: confluence / what we do ---------- */

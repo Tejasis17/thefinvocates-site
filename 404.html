@@ -20,12 +20,70 @@
       <img src="/assets/The-Finvocates.svg" alt="The Finvocates">
     </a>
     <nav class="main-nav" aria-label="Primary Navigation">
-      <div class="nav-item"><a href="/consultations.html" class="nav-trigger">Consultations</a></div>
-      <div class="nav-item"><a href="/articles.html" class="nav-trigger">Articles</a></div>
-      <div class="nav-item"><a href="/dashboard.html" class="nav-trigger">Dashboard</a></div>
-      <div class="nav-item"><a href="/lython/index.html" class="nav-trigger">Lython</a></div>
-      <div class="nav-item"><a href="/philosophy.html" class="nav-trigger">Philosophy</a></div>
-      <div class="nav-item"><a href="/about.html" class="nav-trigger">About</a></div>
+      <div class="nav-item">
+        <a href="/consultations.html" class="nav-trigger">Consultations</a>
+        <div class="mega">
+          <a class="mega-item" href="/consultations.html#sc-2026">
+            <span class="mi-title">Supreme Court — AI in Courts Regulation, 2026</span>
+            <span class="mi-meta">40 clause-specific comments</span>
+          </a>
+          <a class="mega-item" href="/consultations.html#rbi-governance">
+            <span class="mi-title">RBI — Governance (Second Amendment) Directions</span>
+            <span class="mi-meta">Commercial Banks &amp; SFBs</span>
+          </a>
+          <a class="mega-item" href="/consultations.html#fsb-ai">
+            <span class="mi-title">FSB — Responsible Adoption of AI</span>
+            <span class="mi-meta">All 7 questions answered</span>
+          </a>
+          <a class="mega-all" href="/consultations.html">
+            <span>View all consultations</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+      <div class="nav-item">
+        <a href="/articles.html" class="nav-trigger">Articles</a>
+        <div class="mega" id="articles-mega">
+          <div class="mega-item"><span class="mi-title">Loading…</span></div>
+        </div>
+      </div>
+      <div class="nav-item">
+        <a href="/dashboard.html" class="nav-trigger">Dashboard</a>
+        <div class="mega">
+          <p class="about-blurb">Live headlines from 20 central banks, standard-setters, and market regulators — no summaries, no editorializing, just the update and a link to the source.</p>
+          <a class="mega-all" href="/dashboard.html">
+            <span>Open the dashboard</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+      <div class="nav-item">
+        <a href="/lython/index.html" class="nav-trigger">Lython</a>
+        <div class="mega">
+          <p class="about-blurb">Deterministic compiler for legal and regulatory drafts, in beta. Runs locally in your browser.</p>
+          <a class="mega-all" href="/lython/index.html">
+            <span>Open Lython</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+      <div class="nav-item about-item">
+        <a href="/philosophy.html" class="nav-trigger">Philosophy</a>
+        <div class="mega">
+          <p class="about-blurb">Moment. Mind. Memory. Why equality by structure shapes everything on this site.</p>
+          <a class="mega-all" href="/philosophy.html"><span>Read the philosophy</span><span class="arrow">→</span></a>
+        </div>
+      </div>
+      <div class="nav-item about-item">
+        <a href="/about.html" class="nav-trigger">About</a>
+        <div class="mega">
+          <p class="about-blurb">Chakradhar Kale runs The Finvocates independently while studying law at GLC Mumbai (formerly Compliance Trainee at a small finance bank, Dec 2023 to Nov 2026).</p>
+          <a class="mega-all" href="/about.html">
+            <span>Read the full story</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
     </nav>
   </div>
 </header>
@@ -56,6 +114,13 @@
     </div>
   </div>
 </footer>
-<script src="/script.js"></script>
+<script src="/script.js" defer></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  if (typeof renderFolderFeed === "function") {
+    renderFolderFeed({ folder: ARTICLES_FOLDER, megaSelector: "#articles-mega", limit: 3, emptyLabel: "articles" });
+  }
+});
+</script>
 </body>
 </html>
