@@ -751,19 +751,44 @@ export function inferClosure(relations, atoms, claims = [], definitions = []) {
   }
 
   for (const cl of claims) {
-    const anchor = {
-      paragraph_id: cl.paragraph_id,
-      sentence_id: cl.sentence_id,
-      section_ref: cl.section_ref,
-      source_text: cl.source_text,
-      source_hash: cl.source_hash,
-    };
+    let sentParents = inferred.filter(
+      (a) => !a.derived && a.paragraph_id === cl.paragraph_id && a.sentence_id === cl.sentence_id
+    );
+    if (!sentParents.length) {
+      const anchorExplicit = Object.freeze({
+        atom_id: nextId,
+        subject: cl.actor,
+        verb: cl.predicate,
+        object: cl.target,
+        derived: false,
+        generated_by: "CLAIM_EXTRACTOR",
+        parents: Object.freeze([]),
+        paragraph_id: cl.paragraph_id,
+        sentence_id: cl.sentence_id,
+        section_ref: cl.section_ref,
+        modality: cl.modality,
+        negated: ["NO_LIABILITY", "EXEMPT"].includes(cl.polarity),
+        source_text: cl.source_text,
+        source_hash: cl.source_hash,
+      });
+      if (!seen.has(sig(anchorExplicit))) {
+        seen.add(sig(anchorExplicit));
+        inferred.push(anchorExplicit);
+        nextId++;
+        sentParents = [anchorExplicit];
+      } else {
+        sentParents = inferred.filter(
+          (a) => !a.derived && a.paragraph_id === cl.paragraph_id && a.sentence_id === cl.sentence_id
+        );
+      }
+    }
+
     if (cl.frame_type === "TEMPORAL" && cl.polarity === "BEFORE") {
-      emit([], cl.actor, "FORBIDS_AFTER", cl.target, "IR_008", "PROHIBITED", true, anchor);
+      emit(sentParents, cl.actor, "FORBIDS_AFTER", cl.target, "IR_008", "PROHIBITED", true);
     } else if (cl.frame_type === "LIABILITY" && cl.polarity === "LIABLE") {
-      emit([], cl.actor, "FORBIDS_ZERO_LIABILITY", cl.condition || "OUTSOURCED", "IR_010", "PROHIBITED", true, anchor);
+      emit(sentParents, cl.actor, "FORBIDS_ZERO_LIABILITY", cl.condition || "OUTSOURCED", "IR_010", "PROHIBITED", true);
     } else if (cl.frame_type === "PURPOSE" && cl.polarity === "PREVENT") {
-      emit([], cl.actor, "FORBIDS_FACILITATION", cl.target, "IR_011", "PROHIBITED", true, anchor);
+      emit(sentParents, cl.actor, "FORBIDS_FACILITATION", cl.target, "IR_011", "PROHIBITED", true);
     }
   }
 
