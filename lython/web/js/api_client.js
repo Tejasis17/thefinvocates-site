@@ -1,0 +1,159 @@
+/**
+ * Lython — Thin Public API Client (Zero Proprietary Engine Logic)
+ * Built by Chakradhar Premraj Kale / The Finvocates (thefinvocates.com)
+ *
+ * Routing order:
+ * 1. Local Offline Mode: http://127.0.0.1:8765 (when lython.exe is running)
+ * 2. Private Cloud API: ENGINE_CONFIG.CLOUD_API_URL (RAM-only FastAPI, D0)
+ * 3. Offline Notice / Browser Fallback (until CLOUD_API_URL is configured)
+ */
+
+export const ENGINE_CONFIG = {
+  LOCAL_URL: "http://127.0.0.1:8765",
+  CLOUD_API_URL: "https://lython-engine-api.onrender.com", // RAM-only private FastAPI engine on Render Free
+  TIMEOUT_MS: 20000,
+  LOCAL_PING_TIMEOUT_MS: 900,
+  DOWNLOAD_EXE_URL: "https://github.com/Tejasis17/thefinvocates-site/releases/latest/download/lython.exe",
+};
+
+let activeEngine = {
+  mode: "DISCONNECTED", // "LOCAL" | "CLOUD" | "DISCONNECTED"
+  baseUrl: "",
+  health: null,
+};
+
+function normalizeBaseUrl(url) {
+  return String(url || "").trim().replace(/\/+$/, "");
+}
+
+async function fetchJsonWithTimeout(url, options = {}, timeoutMs = ENGINE_CONFIG.TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { ...options, signal: controller.signal });
+    const text = await res.text();
+    let json = {};
+    try {
+      json = text ? JSON.parse(text) : {};
+    } catch {
+      json = { raw: text };
+    }
+    if (!res.ok) {
+      const msg = json.error || json.detail || `HTTP ${res.status}`;
+      throw new Error(msg);
+    }
+    return json;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function pingHealth(baseUrl, timeoutMs) {
+  const clean = normalizeBaseUrl(baseUrl);
+  if (!clean) return null;
+  try {
+    const data = await fetchJsonWithTimeout(`${clean}/api/health`, { method: "GET" }, timeoutMs);
+    if (data && data.status === "ok") return data;
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/**
+ * Resolve active verification backend with cold-start retry for free-tier hosts.
+ * Optional `onStatus(message)` callback lets UI render wake-up status calmly.
+ */
+export async function resolveActiveEngine(onStatus = null) {
+  // 1. Fast local desktop probe (900ms)
+  const localHealth = await pingHealth(ENGINE_CONFIG.LOCAL_URL, ENGINE_CONFIG.LOCAL_PING_TIMEOUT_MS);
+  if (localHealth) {
+    activeEngine = {
+      mode: "LOCAL",
+      baseUrl: normalizeBaseUrl(ENGINE_CONFIG.LOCAL_URL),
+      health: localHealth,
+    };
+    return activeEngine;
+  }
+
+  // 2. Private Cloud RAM-only FastAPI (with one cold-start retry)
+  const cloudUrl = normalizeBaseUrl(ENGINE_CONFIG.CLOUD_API_URL);
+  if (cloudUrl) {
+    let cloudHealth = await pingHealth(cloudUrl, 6000);
+    if (!cloudHealth) {
+      if (typeof onStatus === "function") {
+        onStatus("Waking verification engine (first request may take ~20s)...");
+      }
+      cloudHealth = await pingHealth(cloudUrl, ENGINE_CONFIG.TIMEOUT_MS);
+    }
+    if (cloudHealth) {
+      activeEngine = {
+        mode: "CLOUD",
+        baseUrl: cloudUrl,
+        health: cloudHealth,
+      };
+      return activeEngine;
+    }
+  }
+
+  activeEngine = { mode: "DISCONNECTED", baseUrl: "", health: null };
+  return activeEngine;
+}
+
+export function getActiveEngine() {
+  return activeEngine;
+}
+
+function requireActiveUrl() {
+  if (!activeEngine.baseUrl || activeEngine.mode === "DISCONNECTED") {
+    throw new Error(
+      "Engine offline — launch lython.exe locally for offline audits, or start the hosted verification API."
+    );
+  }
+  return activeEngine.baseUrl;
+}
+
+async function postJson(path, payload) {
+  const base = requireActiveUrl();
+  return fetchJsonWithTimeout(`${base}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload || {}),
+  });
+}
+
+export async function ingestFile({ filename, role = "reg", data_b64 }) {
+  return postJson("/api/ingest", { filename, role, data_b64 });
+}
+
+export async function fetchOfficialUrl(url) {
+  return postJson("/api/fetch-url", { url });
+}
+
+export async function discoverLaws(text) {
+  return postJson("/api/discover-laws", { text });
+}
+
+export async function runAudit(payload) {
+  return postJson("/api/audit", payload);
+}
+
+export async function liveCheck(payload) {
+  return postJson("/api/live-check", payload);
+}
+
+export async function exportDocx(payload) {
+  return postJson("/api/export-docx", payload);
+}
+
+export async function exportXlsx(payload) {
+  return postJson("/api/export-xlsx", payload);
+}
+
+export async function exportMapCsv(payload) {
+  return postJson("/api/export-map-csv", payload);
+}
+
+export async function diffCassettes(payload) {
+  return postJson("/api/diff-cassettes", payload);
+}

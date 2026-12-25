@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="The Finvocates">
+  <rect width="64" height="64" fill="#171614"/>
+  <rect x="4" y="4" width="56" height="56" fill="none" stroke="#dedcd8" stroke-width="1.5"/>
+  <text x="32" y="22" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="13" fill="#b8b5b0">The</text>
+  <text x="32" y="47" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="26" fill="#fafaf8">F</text>
+</svg>

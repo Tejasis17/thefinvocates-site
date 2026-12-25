@@ -1,0 +1,4 @@
+Contact: mailto:chakradhar@thefinvocates.com
+Expires: 2027-12-20T23:59:59.000Z
+Preferred-Languages: en
+Canonical: https://thefinvocates.com/.well-known/security.txt

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Page Not Found | The Finvocates</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,500&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap nav-row">
+    <a href="/index.html" class="logo" aria-label="The Finvocates">
+      <img src="/assets/The-Finvocates.svg" alt="The Finvocates">
+    </a>
+    <nav class="main-nav" aria-label="Primary Navigation">
+      <div class="nav-item">
+        <a href="/consultations.html" class="nav-trigger">Consultations</a>
+        <div class="mega">
+          <a class="mega-item" href="/consultations.html#sc-2026">
+            <span class="mi-title">Supreme Court — AI in Courts Regulation, 2026</span>
+            <span class="mi-meta">40 clause-specific comments</span>
+          </a>
+          <a class="mega-item" href="/consultations.html#rbi-governance">
+            <span class="mi-title">RBI — Governance (Second Amendment) Directions</span>
+            <span class="mi-meta">Commercial Banks &amp; SFBs</span>
+          </a>
+          <a class="mega-item" href="/consultations.html#fsb-ai">
+            <span class="mi-title">FSB — Responsible Adoption of AI</span>
+            <span class="mi-meta">7/7 answered</span>
+          </a>
+          <a class="mega-all" href="/consultations.html">
+            <span>View all consultations</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+      <div class="nav-item">
+        <a href="/articles.html" class="nav-trigger">Articles</a>
+        <div class="mega" id="articles-mega">
+          <a class="mega-item" href="/articles/rbi-commercial-banks-kyc-directions-2025-summary.html">
+            <span class="mi-title">RBI Commercial Banks KYC Directions, 2025 (Nov 2026 Update)</span>
+            <span class="mi-meta">ARTICLE</span>
+          </a>
+          <a class="mega-all" href="/articles.html">
+            <span>View all articles</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+      <div class="nav-item">
+        <a href="/dashboard.html" class="nav-trigger">Dashboard</a>
+        <div class="mega">
+          <p class="about-blurb">Live headlines from 20 central banks, standard-setters, and market regulators — no summaries, no editorializing, just the update and a link to the source.</p>
+          <a class="mega-all" href="/dashboard.html">
+            <span>Open the dashboard</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+      <div class="nav-item">
+        <a href="/lython/index.html" class="nav-trigger">Lython</a>
+        <div class="mega">
+          <p class="about-blurb">Deterministic compiler for legal and regulatory drafts, in beta. Runs locally in your browser.</p>
+          <a class="mega-all" href="/lython/index.html">
+            <span>Open Lython</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+      <div class="nav-item about-item">
+        <a href="/philosophy.html" class="nav-trigger">Philosophy</a>
+        <div class="mega">
+          <p class="about-blurb">Moment. Mind. Memory. Why equality by structure shapes everything on this site.</p>
+          <a class="mega-all" href="/philosophy.html"><span>Read the philosophy</span><span class="arrow">→</span></a>
+        </div>
+      </div>
+      <div class="nav-item about-item">
+        <a href="/about.html" class="nav-trigger">About</a>
+        <div class="mega">
+          <p class="about-blurb">Chakradhar Kale runs The Finvocates independently while studying law at GLC Mumbai (formerly Compliance Trainee at a small finance bank, Dec 2023 to Nov 2026).</p>
+          <a class="mega-all" href="/about.html">
+            <span>Read the full story</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="page-head">
+    <div class="wrap">
+      <p class="eyebrow">404</p>
+      <h1>Page not found</h1>
+      <p class="lede">The page you requested could not be found on The Finvocates.</p>
+      <div class="cta-row" style="margin-top:24px;">
+        <a href="/index.html" class="btn primary">Back to Home</a>
+        <a href="/consultations.html" class="btn ghost">Consultations</a>
+        <a href="/articles.html" class="btn ghost">Articles</a>
+        <a href="/lython/index.html" class="btn ghost">Launch Lython</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap foot-row">
+    <span class="fine">© 2026 The Finvocates. Independently run by Chakradhar Kale.</span>
+    <div style="display:flex; gap:20px; align-items:center;">
+      <a class="mail" href="/philosophy.html">Philosophy</a>
+      <a class="mail" href="https://www.linkedin.com/company/thefinvocates/" target="_blank" rel="noopener">LinkedIn</a>
+      <a class="mail" href="mailto:chakradhar@thefinvocates.com">chakradhar@thefinvocates.com</a>
+    </div>
+  </div>
+</footer>
+<script src="/script.js" defer></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  if (typeof renderFolderFeed === "function") {
+    renderFolderFeed({ folder: ARTICLES_FOLDER, megaSelector: "#articles-mega", limit: 3, emptyLabel: "articles" });
+  }
+});
+</script>
+</body>
+</html>

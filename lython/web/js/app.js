@@ -1,0 +1,731 @@
+import {
+  exportDocx as exportRemoteDocx,
+  exportMapCsv as exportRemoteMapCsv,
+  getActiveEngine,
+  liveCheck as remoteLiveCheck,
+  resolveActiveEngine,
+  runAudit as runRemoteAudit,
+} from "./api_client.js?v=20261223thin1";
+import { DEMO_DRAFT_NAME, DEMO_DRAFT_TEXT, DEMO_REGULATION_NAME, DEMO_REGULATION_TEXT } from "./demo_data.js?v=20261222v06";
+import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261223thin1";
+import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261223thin1";
+import {
+  build5ColMappingRows,
+  buildProvisoExceptionMap,
+  extractMarkdownTablesAsText,
+  extractOfficialDiscoveryQueries,
+  MAP_5COL_HEADERS,
+  render20ColCsv,
+  render5ColCsv,
+  renderWordRedlineHtml,
+  stackCassettesByPrecedence,
+} from "./v62_features.js?v=20261222v62";
+
+const draftFileEl = document.getElementById("draft-file");
+const regFileEl = document.getElementById("reg-file");
+const draftDictateBtn = document.getElementById("draft-dictate");
+const regDictateBtn = document.getElementById("reg-dictate");
+const draftStatusEl = document.getElementById("draft-status");
+const regStatusEl = document.getElementById("reg-status");
+const draftTextEl = document.getElementById("draft-text");
+const regTextEl = document.getElementById("reg-text");
+
+// v0.6: Temporary Circular URL Fetcher (RAM-only) + Live Typing Hint
+const regUrlInput = document.getElementById("reg-url-input");
+const regUrlFetchBtn = document.getElementById("reg-url-fetch");
+const liveCheckBadge = document.getElementById("live-check-badge");
+
+const loadDemoBtn = document.getElementById("btn-demo");
+const runAuditBtn = document.getElementById("btn-run");
+const clearBtn = document.getElementById("btn-clear");
+const resultsSection = document.getElementById("results-section");
+const errorBanner = document.getElementById("error-banner");
+
+const statMatched = document.getElementById("stat-matched");
+const statPartial = document.getElementById("stat-partial");
+const statContradiction = document.getElementById("stat-contradiction");
+const statGap = document.getElementById("stat-gap");
+const statReview = document.getElementById("stat-review");
+const statCleaning = document.getElementById("stat-cleaning");
+const v62MetaStrip = document.getElementById("v62-meta-strip");
+const engineStatusPill = document.getElementById("engine-status-pill");
+const engineStatusNote = document.getElementById("engine-status-note");
+const engineStatusDl = document.getElementById("engine-status-dl");
+const discoverBtn = document.getElementById("btn-discover");
+const discoverBox = document.getElementById("discover-box");
+const stackTierEl = document.getElementById("stack-tier");
+const stackFileEl = document.getElementById("stack-file");
+const stackClearBtn = document.getElementById("btn-stack-clear");
+const stackStatusEl = document.getElementById("stack-status");
+
+const redlinePanel = document.getElementById("panel-redline");
+const map5ColPanel = document.getElementById("panel-5col");
+const irPanel = document.getElementById("panel-ir");
+const ledgerPanel = document.getElementById("panel-ledger");
+
+const dlWordBtn = document.getElementById("dl-word");
+const dl5ColCsvBtn = document.getElementById("dl-5col-csv");
+const dlCsvBtn = document.getElementById("dl-csv");
+const dlRegCkBtn = document.getElementById("dl-reg-ck");
+const dlDraftCkBtn = document.getElementById("dl-draft-ck");
+const dlLedgerBtn = document.getElementById("dl-ledger");
+const printBtn = document.getElementById("btn-print");
+
+const stackedLayers = [];
+
+// Optional Cloudflare Worker CORS proxy URL (set in window.LYTHON_CORS_PROXY if deployed)
+const CORS_PROXY_URL = typeof window !== "undefined" ? (window.LYTHON_CORS_PROXY || "") : "";
+
+const state = {
+  regName: "regulation.txt",
+  draftName: "draft.txt",
+  regSegmented: null,
+  draftSegmented: null,
+  regCassette: null,
+  compiledRegCache: null,
+  lastAudit: null,
+  lastDraftText: "",
+  lastBackendFindings: null,
+  lastBackendUsed: false,
+  matrixFilter: "ALL",
+};
+
+function renderEngineStatus(engine, customNote = "") {
+  if (!engineStatusPill || !engineStatusNote) return;
+  if (engine.mode === "LOCAL") {
+    engineStatusPill.textContent = "ENGINE: LOCAL OFFLINE (127.0.0.1)";
+    engineStatusNote.textContent = customNote || "Connected to lython.exe on your PC — 100% private offline Z3 SMT + native .docx comments.";
+    if (engineStatusDl) engineStatusDl.hidden = true;
+  } else if (engine.mode === "CLOUD") {
+    engineStatusPill.textContent = "ENGINE: PRIVATE API (RAM-ONLY · D0)";
+    engineStatusNote.textContent = customNote || "Connected to The Finvocates private verification API — zero disk writes, zero content logging.";
+    if (engineStatusDl) engineStatusDl.hidden = false;
+  } else {
+    engineStatusPill.textContent = "ENGINE: DISCONNECTED";
+    engineStatusNote.textContent = customNote || "Engine offline — launch lython.exe locally for offline audits, or wait for the private verification API.";
+    if (engineStatusDl) engineStatusDl.hidden = false;
+  }
+}
+
+async function initEngineProbe() {
+  const engine = await resolveActiveEngine((wakeMsg) => {
+    if (engineStatusNote) engineStatusNote.textContent = wakeMsg;
+  });
+  renderEngineStatus(engine);
+}
+if (typeof window !== "undefined") {
+  initEngineProbe();
+}
+
+function b64ToBlob(b64, mimeType) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mimeType });
+}
+
+function triggerBlobDownload(filename, blob) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function adaptBackendAuditResponse(apiRes, regText, draftText) {
+  const results = apiRes.findings || [];
+  const draftUnits = draftText
+    .split(/\n+/)
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .map((text, idx) => ({ paragraph_id: idx + 1, sentence_id: 1, text }));
+  const regUnits = (apiRes.cassette && apiRes.cassette.units) || [];
+  return {
+    regulation: {
+      source: state.regName,
+      units: regUnits,
+      atoms: (apiRes.cassette && apiRes.cassette.atoms) || [],
+      definitions: (apiRes.cassette && apiRes.cassette.definitions) || [],
+      filteredUnits: apiRes.pdf_cleaning_log || [],
+      ck: apiRes.cassette || {},
+    },
+    draft: {
+      source: state.draftName,
+      units: draftUnits,
+      atoms: [],
+      definitions: [],
+      filteredUnits: apiRes.draft_cleaning_log || [],
+      ck: { source_name: state.draftName, draft_text_sha256_only: true },
+    },
+    results,
+    ledger: apiRes.ledger || [],
+    csv: apiRes.csv || "",
+    summary: apiRes.summary || { MATCHED: 0, PARTIAL: 0, CONTRADICTION: 0, GAP: 0, REVIEW: 0, PDF_CLEANING_LOG: 0, SPELL_REPAIRS: 0 },
+    pdf_cleaning_log: apiRes.pdf_cleaning_log || [],
+    spell_repairs: apiRes.spell_repairs || [],
+    findings_sha256: apiRes.findings_sha256 || "",
+    determinism_level: apiRes.determinism_level || "D0",
+  };
+}
+
+function showError(msg) {
+  errorBanner.textContent = msg;
+  errorBanner.classList.remove("hidden");
+  errorBanner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function clearError() {
+  errorBanner.textContent = "";
+  errorBanner.classList.add("hidden");
+}
+
+function downloadBlob(filename, content, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function handleFileUpload(inputEl, textEl, statusEl, targetKey) {
+  const file = inputEl.files?.[0];
+  if (!file) return;
+  clearError();
+  statusEl.classList.remove("error");
+  statusEl.textContent = `Extracting ${file.name}...`;
+  try {
+    const ingested = await ingestUploadedFile(file, targetKey === "reg" ? "REGULATION" : "DRAFT");
+    textEl.value = ingested.text;
+    if (targetKey === "reg") {
+      state.regName = ingested.name;
+      state.regSegmented = { units: ingested.units, filteredUnits: ingested.filteredUnits || [] };
+      state.regCassette = ingested.isCassette ? ingested.cassette : null;
+      state.compiledRegCache = state.regCassette || null;
+    } else {
+      state.draftName = ingested.name;
+      state.draftSegmented = { units: ingested.units, filteredUnits: ingested.filteredUnits || [] };
+    }
+    const skipped = (ingested.filteredUnits || []).length;
+    const warnSuffix = (ingested.warnings && ingested.warnings.length) ? ` — Note: ${ingested.warnings.join("; ")}` : "";
+    if (ingested.isCassette) {
+      statusEl.textContent = `Cassette loaded: ${ingested.name} (${ingested.units.length} statutory sentences, ${(ingested.cassette.atoms || []).length} compiled atoms — zero re-parse)`;
+    } else {
+      statusEl.textContent = `Loaded ${ingested.name} (${ingested.units.length} complete sentences; ${skipped} lines in Cleaning Log)${warnSuffix}`;
+    }
+  } catch (err) {
+    statusEl.classList.add("error");
+    statusEl.textContent = err.message || String(err);
+    showError(err.message || String(err));
+  }
+}
+
+regFileEl.addEventListener("change", () => handleFileUpload(regFileEl, regTextEl, regStatusEl, "reg"));
+draftFileEl.addEventListener("change", () => handleFileUpload(draftFileEl, draftTextEl, draftStatusEl, "draft"));
+
+if (regUrlFetchBtn && regUrlInput) {
+  regUrlFetchBtn.addEventListener("click", async () => {
+    const rawUrl = regUrlInput.value.trim();
+    if (!rawUrl) {
+      showError("LOUD_FAIL: Paste an official regulator circular URL (e.g. from rbi.org.in or sebi.gov.in) first.");
+      return;
+    }
+    clearError();
+    regStatusEl.classList.remove("error");
+    regStatusEl.textContent = "Fetching circular temporarily into browser RAM...";
+    regUrlFetchBtn.disabled = true;
+    try {
+      const fetched = await fetchCircularFromUrl(rawUrl, CORS_PROXY_URL);
+      regTextEl.value = fetched.text;
+      state.regName = fetched.name;
+      state.regSegmented = { units: fetched.units, filteredUnits: fetched.filteredUnits || [] };
+      state.regCassette = null;
+      state.compiledRegCache = null;
+      const warnSuffix = fetched.warnings && fetched.warnings.length ? ` — ${fetched.warnings.join("; ")}` : "";
+      regStatusEl.textContent = `RAM Circular Loaded: ${fetched.name} (${fetched.units.length} complete sentences)${warnSuffix}`;
+    } catch (err) {
+      regStatusEl.classList.add("error");
+      regStatusEl.textContent = err.message || String(err);
+      showError(err.message || String(err));
+    } finally {
+      regUrlFetchBtn.disabled = false;
+    }
+  });
+}
+
+regTextEl.addEventListener("input", () => {
+  state.regSegmented = null;
+  state.regCassette = null;
+  state.compiledRegCache = null;
+});
+
+let liveDebounceTimer = null;
+draftTextEl.addEventListener("input", () => {
+  state.draftSegmented = null;
+  if (!liveCheckBadge) return;
+  clearTimeout(liveDebounceTimer);
+  liveDebounceTimer = setTimeout(async () => {
+    const regText = regTextEl.value.trim();
+    const draftVal = draftTextEl.value.trim();
+    const engine = getActiveEngine();
+    if (!draftVal || (!regText && !state.regCassette) || engine.mode === "DISCONNECTED") {
+      liveCheckBadge.classList.add("hidden");
+      return;
+    }
+    try {
+      const lines = draftVal.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+      const lastSentence = lines[lines.length - 1] || draftVal;
+      if (lastSentence.split(/\s+/).length < 4) return;
+      const live = await remoteLiveCheck({
+        sentence: lastSentence,
+        reg_text: regText,
+        reg_name: state.regName,
+        cassette: state.regCassette && state.regCassette.schema_version === "6.0" ? state.regCassette : null,
+      });
+      const alerts = live.top_alerts || [];
+      const hasCtr = (live.contradictions || 0) > 0;
+      const hasPartial = alerts.some((a) => a.match_status === "PARTIAL");
+      const hasMatch = (live.matched || 0) > 0;
+      liveCheckBadge.classList.remove("hidden", "live-contradiction", "live-partial", "live-matched");
+      if (hasCtr) {
+        liveCheckBadge.classList.add("live-contradiction");
+        liveCheckBadge.textContent = `Live Guard: Potential contradiction detected on latest sentence (${live.contradictions} alert${live.contradictions === 1 ? "" : "s"})`;
+      } else if (hasPartial) {
+        liveCheckBadge.classList.add("live-partial");
+        liveCheckBadge.textContent = "Live Guard: Latest sentence may need tighter wording";
+      } else if (hasMatch) {
+        liveCheckBadge.classList.add("live-matched");
+        liveCheckBadge.textContent = "Live Guard: Latest sentence aligns with loaded statute";
+      } else {
+        liveCheckBadge.classList.add("hidden");
+      }
+    } catch {
+      liveCheckBadge.classList.add("hidden");
+    }
+  }, 450);
+});
+
+function escHtmlLocal(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function render5ColMappingTab(container, audit) {
+  if (!container) return;
+  const rows = build5ColMappingRows(audit.draft.units, audit.results);
+  if (!rows.length) {
+    container.innerHTML = '<div class="card"><p class="hint">No complete draft sentences available to map.</p></div>';
+    return;
+  }
+  const head = MAP_5COL_HEADERS.map((h) => `<th>${escHtmlLocal(h)}</th>`).join("");
+  const body = rows.map((r) => `<tr>
+    <td class="mono">${escHtmlLocal(r["Sr No"])}</td>
+    <td>${escHtmlLocal(r["Draft Sentence"])}</td>
+    <td class="mono">${escHtmlLocal(r["Source Clause"])}</td>
+    <td>${escHtmlLocal(r["Verbatim of Clause"])}</td>
+    <td><span class="badge badge-${escHtmlLocal(r.Verdict === "NO DIRECT RULE MATCHED" ? "REVIEW" : r.Verdict)}">${escHtmlLocal(r.Verdict)}</span></td>
+  </tr>`).join("");
+  container.innerHTML = `<div class="table-wrap"><table class="matrix-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+if (discoverBtn && discoverBox) {
+  discoverBtn.addEventListener("click", () => {
+    const combined = `${draftTextEl.value}\n${regTextEl.value}`.trim();
+    if (!combined) {
+      showError("Paste draft or statute text first so Lython can extract official regulator PDF search queries.");
+      return;
+    }
+    const qs = extractOfficialDiscoveryQueries(combined);
+    if (!qs.length) {
+      discoverBox.innerHTML = '<span class="hint">No specific RBI/SEBI/India Code citations detected yet.</span>';
+    } else {
+      discoverBox.innerHTML = `<div style="font-size:0.78rem;margin-bottom:4px;"><strong>Official Domain Queries (Zero LLM):</strong></div>` +
+        qs.map((q) => `<div style="margin:3px 0;font-size:0.78rem;"><a href="${escHtmlLocal(q.searchUrl)}" target="_blank" rel="noopener noreferrer">${escHtmlLocal(q.domain)} — ${escHtmlLocal(q.trigger)}</a> <span class="mono" style="color:var(--ash);">(${escHtmlLocal(q.query)})</span></div>`).join("");
+    }
+    discoverBox.classList.remove("hidden");
+  });
+}
+
+if (stackFileEl && stackTierEl && stackClearBtn && stackStatusEl) {
+  stackFileEl.addEventListener("change", async () => {
+    const file = stackFileEl.files?.[0];
+    if (!file) return;
+    try {
+      const txt = await file.text();
+      let ck = null;
+      let rawText = "";
+      try {
+        ck = JSON.parse(txt);
+      } catch {
+        rawText = txt;
+      }
+      stackedLayers.push({ tier: stackTierEl.value, name: file.name, ck, rawText });
+      const stacked = stackCassettesByPrecedence(stackedLayers);
+      regTextEl.value = stacked.text;
+      state.regName = stacked.name;
+      state.regSegmented = null;
+      state.regCassette = null;
+      state.compiledRegCache = null;
+      stackStatusEl.textContent = `Stacked ${stacked.layerCount} layer(s) by precedence: ${stacked.labels.join(" > ")}`;
+      stackStatusEl.classList.remove("hidden");
+      stackClearBtn.textContent = `Clear Stack (${stacked.layerCount})`;
+      stackClearBtn.hidden = false;
+      stackFileEl.value = "";
+    } catch (err) {
+      showError(`LOUD_FAIL: Could not stack cassette — ${err.message || String(err)}`);
+    }
+  });
+  stackClearBtn.addEventListener("click", () => {
+    stackedLayers.length = 0;
+    stackClearBtn.textContent = "Clear Stack (0)";
+    stackClearBtn.hidden = true;
+    stackStatusEl.classList.add("hidden");
+  });
+}
+
+async function executeAudit() {
+  clearError();
+  let regText = regTextEl.value.trim();
+  const draftText = draftTextEl.value.trim();
+  if ((!regText && !state.regCassette) || !draftText) {
+    showError("LOUD_FAIL: Both Input 1 (Your Draft Document) and Input 2 (Statute / Regulation or .ck Cassette) are required.");
+    return;
+  }
+
+  try {
+    // v6.2: Auto-compile Markdown/pipe tables into deterministic IF-THEN rule sentences
+    const tableRules = regText ? extractMarkdownTablesAsText(regText) : [];
+    const effectiveRegText = tableRules.length ? `${regText}\n\n${tableRules.join("\n\n")}` : regText;
+    const effectiveRegUnits = tableRules.length ? null : state.regSegmented;
+
+    const engine = getActiveEngine();
+    if (engine.mode === "DISCONNECTED") {
+      // Retry engine probe once (handles cold-start wake-up on free-tier hosts)
+      const retried = await resolveActiveEngine((wakeMsg) => {
+        if (engineStatusNote) engineStatusNote.textContent = wakeMsg;
+      });
+      renderEngineStatus(retried);
+      if (retried.mode === "DISCONNECTED") {
+        throw new Error("Engine offline — launch lython.exe locally for offline audits, or start the hosted verification API.");
+      }
+    }
+
+    const activeEngine = getActiveEngine();
+    state.lastDraftText = draftText;
+    state.lastBackendUsed = false;
+    state.lastBackendFindings = null;
+
+    const apiRes = await runRemoteAudit({
+      reg_text: effectiveRegText,
+      reg_name: state.regName,
+      cassette: state.regCassette && state.regCassette.schema_version === "6.0" ? state.regCassette : null,
+      draft_text: draftText,
+      draft_name: state.draftName,
+    });
+    const audit = adaptBackendAuditResponse(apiRes, effectiveRegText, draftText);
+    audit.ledger_verified = Boolean(apiRes.ledger_verified);
+    state.lastBackendFindings = apiRes.findings || [];
+    state.lastBackendUsed = true;
+    renderEngineStatus(activeEngine);
+    state.lastAudit = audit;
+    state.compiledRegCache = audit.regulation;
+
+    // v6.2: Proviso & Carve-out tree count
+    const provisoMap = buildProvisoExceptionMap(audit.regulation.units || []);
+    const cleaningCount = (audit.regulation.filteredUnits || []).length;
+
+    statMatched.textContent = audit.summary.MATCHED;
+    statPartial.textContent = audit.summary.PARTIAL;
+    if (statContradiction) statContradiction.textContent = audit.summary.CONTRADICTION;
+    statGap.textContent = audit.summary.GAP;
+    statReview.textContent = audit.summary.REVIEW;
+    if (statCleaning) statCleaning.textContent = cleaningCount;
+
+    if (v62MetaStrip) {
+      const bits = [];
+      bits.push(`<strong>Provisos/Carve-outs linked:</strong> ${provisoMap.size}`);
+      bits.push(`<strong>Table rules compiled:</strong> ${tableRules.length}`);
+      const repairs = audit.spell_repairs || [];
+      const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const tip = repairs.length
+        ? ` title="${esc(repairs.slice(0, 12).map((r) => `${r.original} -> ${r.repaired} (${r.method})`).join(", "))}"`
+        : "";
+      bits.push(`<span${tip}><strong>Spelling repairs:</strong> ${repairs.length}</span>`);
+      if (stackedLayers.length) bits.push(`<strong>Precedence stack:</strong> ${stackedLayers.length} layer(s)`);
+      v62MetaStrip.innerHTML = bits.join(" &nbsp;&middot;&nbsp; ");
+      v62MetaStrip.classList.remove("hidden");
+    }
+
+    renderRedlineView(redlinePanel, audit);
+    render5ColMappingTab(map5ColPanel, audit);
+    renderMatrixTable(document.getElementById("matrix-table-slot"), audit.results, state.matrixFilter);
+    renderIrInspector(irPanel, audit);
+    renderLedgerView(ledgerPanel, audit.ledger, Boolean(audit.ledger_verified));
+
+    resultsSection.classList.remove("hidden");
+    [dlWordBtn, dl5ColCsvBtn, dlCsvBtn, dlRegCkBtn, dlDraftCkBtn, dlLedgerBtn, printBtn].forEach((b) => {
+      if (b) b.disabled = false;
+    });
+    resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (err) {
+    showError(`LOUD_FAIL: Audit could not complete — ${err.message || String(err)}`);
+  }
+}
+
+loadDemoBtn.addEventListener("click", () => {
+  clearError();
+  state.regName = DEMO_REGULATION_NAME;
+  state.draftName = DEMO_DRAFT_NAME;
+  state.regSegmented = null;
+  state.draftSegmented = null;
+  state.regCassette = null;
+  state.compiledRegCache = null;
+  regTextEl.value = DEMO_REGULATION_TEXT;
+  draftTextEl.value = DEMO_DRAFT_TEXT;
+  regStatusEl.textContent = `Demo loaded: ${DEMO_REGULATION_NAME}`;
+  draftStatusEl.textContent = `Demo loaded: ${DEMO_DRAFT_NAME}`;
+  executeAudit();
+});
+
+runAuditBtn.addEventListener("click", executeAudit);
+
+clearBtn.addEventListener("click", () => {
+  clearError();
+  stopActiveDictation();
+  regFileEl.value = "";
+  draftFileEl.value = "";
+  if (regUrlInput) regUrlInput.value = "";
+  regTextEl.value = "";
+  draftTextEl.value = "";
+  regStatusEl.classList.remove("error");
+  draftStatusEl.classList.remove("error");
+  regStatusEl.textContent = "Awaiting PDF / TXT / .CK upload, circular URL, paste, or voice dictation";
+  draftStatusEl.textContent = "Awaiting TXT / DOCX / PDF upload, paste, or voice dictation";
+  if (liveCheckBadge) liveCheckBadge.classList.add("hidden");
+  state.regName = "regulation.txt";
+  state.draftName = "draft.txt";
+  state.regSegmented = null;
+  state.draftSegmented = null;
+  state.regCassette = null;
+  state.compiledRegCache = null;
+  state.lastAudit = null;
+  state.matrixFilter = "ALL";
+  syncFilterButtons("ALL");
+  [dlWordBtn, dl5ColCsvBtn, dlCsvBtn, dlRegCkBtn, dlDraftCkBtn, dlLedgerBtn, printBtn].forEach((b) => {
+    if (b) b.disabled = true;
+  });
+  if (v62MetaStrip) v62MetaStrip.classList.add("hidden");
+  if (discoverBox) discoverBox.classList.add("hidden");
+  resultsSection.classList.add("hidden");
+});
+
+// Accessible Speech-to-Text Dictation (Web Speech API, zero external deps)
+const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+let activeDictation = null;
+
+function stopActiveDictation() {
+  if (!activeDictation) return;
+  const { recognition, btn, statusEl } = activeDictation;
+  activeDictation = null;
+  btn.classList.remove("dictating");
+  btn.setAttribute("aria-pressed", "false");
+  btn.textContent = "Dictate";
+  try {
+    recognition.stop();
+  } catch {
+    // Ignore stop errors if recognition already ended
+  }
+  if (statusEl.textContent.startsWith("Listening")) {
+    statusEl.textContent = "Dictation stopped. Review or edit text before running audit.";
+  }
+}
+
+function setupDictation(btn, textEl, statusEl, targetKey) {
+  if (!btn) return;
+  if (!SpeechRecognitionCtor) {
+    btn.disabled = true;
+    btn.title = "Speech-to-Text dictation requires a browser with Web Speech API (Chrome, Edge, Safari).";
+    return;
+  }
+
+  btn.addEventListener("click", () => {
+    clearError();
+    if (activeDictation && activeDictation.btn === btn) {
+      stopActiveDictation();
+      return;
+    }
+    stopActiveDictation();
+
+    const recognition = new SpeechRecognitionCtor();
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.lang = navigator.language || "en-IN";
+
+    activeDictation = { recognition, btn, statusEl };
+    btn.classList.add("dictating");
+    btn.setAttribute("aria-pressed", "true");
+    btn.textContent = "Stop Dictation";
+    statusEl.classList.remove("error");
+    statusEl.textContent = "Listening... speak clearly; click Stop Dictation when finished.";
+
+    recognition.onresult = (event) => {
+      let transcript = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        if (event.results[i].isFinal) {
+          transcript += event.results[i][0].transcript + " ";
+        }
+      }
+      const clean = transcript.trim();
+      if (!clean) return;
+      const existing = textEl.value.trimEnd();
+      textEl.value = existing ? `${existing} ${clean}` : clean;
+      if (targetKey === "reg") {
+        state.regSegmented = null;
+        state.regCassette = null;
+        state.compiledRegCache = null;
+      } else {
+        state.draftSegmented = null;
+      }
+    };
+
+    recognition.onerror = (event) => {
+      statusEl.classList.add("error");
+      statusEl.textContent = `Dictation notice: ${event.error || "microphone unavailable"}. You can still type or upload.`;
+      stopActiveDictation();
+    };
+
+    recognition.onend = () => {
+      if (activeDictation && activeDictation.btn === btn) {
+        stopActiveDictation();
+      }
+    };
+
+    try {
+      recognition.start();
+    } catch (err) {
+      statusEl.classList.add("error");
+      statusEl.textContent = `Unable to start dictation: ${err.message || String(err)}`;
+      stopActiveDictation();
+    }
+  });
+}
+
+setupDictation(draftDictateBtn, draftTextEl, draftStatusEl, "draft");
+setupDictation(regDictateBtn, regTextEl, regStatusEl, "reg");
+
+// Accessible Tabs (ARIA + Arrow/Home/End keyboard support)
+const tabBtns = Array.from(document.querySelectorAll(".tab-btn"));
+function activateTab(btn) {
+  tabBtns.forEach((b) => {
+    const active = b === btn;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", String(active));
+    b.tabIndex = active ? 0 : -1;
+  });
+  document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+  document.getElementById(btn.dataset.target).classList.add("active");
+}
+tabBtns.forEach((btn, idx) => {
+  btn.addEventListener("click", () => activateTab(btn));
+  btn.addEventListener("keydown", (e) => {
+    let nextIdx = -1;
+    if (e.key === "ArrowRight") nextIdx = (idx + 1) % tabBtns.length;
+    else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + tabBtns.length) % tabBtns.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = tabBtns.length - 1;
+    if (nextIdx !== -1) {
+      e.preventDefault();
+      activateTab(tabBtns[nextIdx]);
+      tabBtns[nextIdx].focus();
+    }
+  });
+});
+
+// Matrix filters with active visual + aria-pressed state
+const filterBtns = Array.from(document.querySelectorAll("[data-filter]"));
+function syncFilterButtons(activeFilter) {
+  filterBtns.forEach((b) => {
+    const isActive = b.dataset.filter === activeFilter;
+    b.classList.toggle("active", isActive);
+    b.setAttribute("aria-pressed", String(isActive));
+  });
+}
+filterBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.matrixFilter = btn.dataset.filter;
+    syncFilterButtons(state.matrixFilter);
+    if (state.lastAudit) {
+      renderMatrixTable(document.getElementById("matrix-table-slot"), state.lastAudit.results, state.matrixFilter);
+    }
+  });
+});
+
+// Downloads (v6.2: Native .docx via Private/Local API or .doc fallback, 5-Col CSV, 20-Col CSV, .ck, SHA-256 Ledger)
+if (dlWordBtn) {
+  dlWordBtn.addEventListener("click", async () => {
+    if (!state.lastAudit) return;
+    if (state.lastBackendUsed && state.lastBackendFindings) {
+      try {
+        const res = await exportRemoteDocx({
+          draft_text: state.lastDraftText,
+          draft_name: state.draftName,
+          reg_name: state.regName,
+          findings: state.lastBackendFindings,
+          ledger_verified: true,
+        });
+        if (res && res.docx_b64) {
+          triggerBlobDownload(
+            "lython_redline_v62.docx",
+            b64ToBlob(res.docx_b64, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+          );
+          return;
+        }
+      } catch (err) {
+        showError(`Native .docx export unavailable (${err.message}); downloading .doc fallback.`);
+      }
+    }
+    downloadBlob("lython_redline_v62.doc", renderWordRedlineHtml(state.lastAudit, state.draftName, state.regName), "application/msword;charset=utf-8");
+  });
+}
+if (dl5ColCsvBtn) {
+  dl5ColCsvBtn.addEventListener("click", async () => {
+    if (!state.lastAudit) return;
+    if (state.lastBackendUsed && state.lastBackendFindings) {
+      try {
+        const res = await exportRemoteMapCsv({
+          draft_text: state.lastDraftText,
+          findings: state.lastBackendFindings,
+        });
+        if (res && res.csv) {
+          downloadBlob("lython_5col_mapping.csv", res.csv, "text/csv;charset=utf-8");
+          return;
+        }
+      } catch {
+        // Fallback to local CSV renderer
+      }
+    }
+    downloadBlob("lython_5col_mapping.csv", render5ColCsv(state.lastAudit.draft.units, state.lastAudit.results), "text/csv;charset=utf-8");
+  });
+}
+dlCsvBtn.addEventListener("click", () => {
+  if (!state.lastAudit) return;
+  downloadBlob("lython_20col_report.csv", render20ColCsv(state.lastAudit.results), "text/csv;charset=utf-8");
+});
+dlRegCkBtn.addEventListener("click", () => {
+  if (!state.lastAudit) return;
+  downloadBlob("regulation.ck", JSON.stringify(state.lastAudit.regulation.ck, null, 2) + "\n", "application/json");
+});
+dlDraftCkBtn.addEventListener("click", () => {
+  if (!state.lastAudit) return;
+  downloadBlob("draft.ck", JSON.stringify(state.lastAudit.draft.ck, null, 2) + "\n", "application/json");
+});
+dlLedgerBtn.addEventListener("click", () => {
+  if (!state.lastAudit) return;
+  downloadBlob("audit_ledger.json", JSON.stringify(state.lastAudit.ledger, null, 2) + "\n", "application/json");
+});
+printBtn.addEventListener("click", () => window.print());
