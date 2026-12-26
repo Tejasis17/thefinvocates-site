@@ -5,7 +5,7 @@ import {
   liveCheck as remoteLiveCheck,
   resolveActiveEngine,
   runAudit as runRemoteAudit,
-} from "./api_client.js?v=20261223thin1";
+} from "./api_client.js?v=20261227rc1";
 import { DEMO_DRAFT_NAME, DEMO_DRAFT_TEXT, DEMO_REGULATION_NAME, DEMO_REGULATION_TEXT } from "./demo_data.js?v=20261222v06";
 import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261223thin1";
 import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261223thin1";
@@ -92,12 +92,23 @@ const state = {
 
 function renderEngineStatus(engine, customNote = "") {
   if (!engineStatusPill || !engineStatusNote) return;
+  const verBadge = document.getElementById("engine-version-badge");
+  const ver = (engine && engine.health && engine.health.version) || "";
+  const det = (engine && engine.health && engine.health.determinism_level) || "D0";
+  if (verBadge) {
+    if (ver) {
+      verBadge.textContent = `v${ver} · Determinism ${det}`;
+      verBadge.hidden = false;
+    } else {
+      verBadge.hidden = true;
+    }
+  }
   if (engine.mode === "LOCAL") {
     engineStatusPill.textContent = "ENGINE: LOCAL OFFLINE (127.0.0.1)";
-    engineStatusNote.textContent = customNote || "Connected to lython.exe on your PC — 100% private offline Z3 SMT + native .docx comments.";
+    engineStatusNote.textContent = customNote || "Connected to lython.exe on your PC — 100% private offline D0 verification + native .docx comments.";
     if (engineStatusDl) engineStatusDl.hidden = true;
   } else if (engine.mode === "CLOUD") {
-    engineStatusPill.textContent = "ENGINE: PRIVATE API (RAM-ONLY · D0)";
+    engineStatusPill.textContent = `ENGINE: PRIVATE API (RAM-ONLY · ${det})`;
     engineStatusNote.textContent = customNote || "Connected to The Finvocates private verification API — zero disk writes, zero content logging.";
     if (engineStatusDl) engineStatusDl.hidden = false;
   } else {
@@ -168,7 +179,59 @@ function adaptBackendAuditResponse(apiRes, regText, draftText) {
     spell_repairs: apiRes.spell_repairs || [],
     findings_sha256: apiRes.findings_sha256 || "",
     determinism_level: apiRes.determinism_level || "D0",
+    coverage_report: apiRes.coverage_report || null,
+    review_questions: apiRes.review_questions || [],
+    version: apiRes.version || "",
   };
+}
+
+function renderDisclosureAndQuestions(audit) {
+  const discSlot = document.getElementById("panel-disclosure-slot");
+  const qSlot = document.getElementById("panel-questions-slot");
+  const qCountEl = document.getElementById("questions-count");
+  if (discSlot) {
+    const cov = audit.coverage_report || {};
+    const warnings = (cov.not_checked_warnings || []).length
+      ? cov.not_checked_warnings.join(" | ")
+      : "None detected in plain text input";
+    const repairs = (cov.aliases_and_repairs_applied || []).length
+      ? cov.aliases_and_repairs_applied.join(", ")
+      : "None";
+    const sha = cov.findings_sha256 || audit.findings_sha256 || "N/A";
+    const det = cov.determinism_level || audit.determinism_level || "D0";
+    const ver = cov.version || audit.version || "";
+    discSlot.innerHTML = [
+      `<div class="disclosure-row"><strong>Version:</strong> <span>${escHtmlLocal(ver ? `v${ver}` : "N/A")}</span> &middot; <strong>Determinism Level:</strong> <span>${escHtmlLocal(det)}</span></div>`,
+      `<div class="disclosure-row"><strong>Findings SHA-256:</strong> <code class="mono">${escHtmlLocal(sha)}</code></div>`,
+      `<div class="disclosure-row"><strong>Regulation Paragraphs (In / Processed / Cleaning Log):</strong> ${escHtmlLocal(cov.reg_paragraphs_in ?? "N/A")} / ${escHtmlLocal(cov.reg_paragraphs_processed ?? "N/A")} / ${escHtmlLocal(cov.reg_paragraphs_cleaning_log ?? "N/A")}</div>`,
+      `<div class="disclosure-row"><strong>Draft Paragraphs (In / Processed / Held REVIEW):</strong> ${escHtmlLocal(cov.draft_paragraphs_in ?? "N/A")} / ${escHtmlLocal(cov.draft_paragraphs_processed ?? "N/A")} / ${escHtmlLocal(cov.draft_paragraphs_held_review ?? "N/A")}</div>`,
+      `<div class="disclosure-row"><strong>Aliases &amp; Repairs Applied:</strong> ${escHtmlLocal(repairs)}</div>`,
+      `<div class="disclosure-row"><strong>Not Checked / Input Warnings:</strong> ${escHtmlLocal(warnings)}</div>`,
+      `<div class="disclosure-row"><strong>Scope Boundary:</strong> ${escHtmlLocal(cov.scope_boundary || "D0 strict deterministic verification only.")}</div>`,
+    ].join("");
+  }
+  if (qSlot) {
+    const qs = audit.review_questions || [];
+    if (qCountEl) qCountEl.textContent = String(qs.length);
+    if (!qs.length) {
+      qSlot.innerHTML = '<p class="disclosure-empty">No open Q01&ndash;Q07 review questions for this audit run.</p>';
+    } else {
+      qSlot.innerHTML = qs
+        .map((q) => {
+          const clauses = (q.affected_clauses || []).join(", ");
+          const status = (q.answer && q.answer.status) || "OPEN";
+          return `<div class="question-item">
+            <div class="question-head">
+              <span class="question-id">${escHtmlLocal(q.question_id || "")}</span>
+              <span class="question-risk">${escHtmlLocal(q.highest_risk || "REVIEW")}</span>
+              <strong class="question-text">${escHtmlLocal(q.question || "")}</strong>
+            </div>
+            <div class="question-meta mono">Affected clauses: ${escHtmlLocal(clauses || "—")} &middot; Status: ${escHtmlLocal(status)}</div>
+          </div>`;
+        })
+        .join("");
+    }
+  }
 }
 
 function showError(msg) {
@@ -419,6 +482,8 @@ async function executeAudit() {
     state.lastDraftText = draftText;
     state.lastBackendUsed = false;
     state.lastBackendFindings = null;
+    if (runAuditBtn) runAuditBtn.disabled = true;
+    renderEngineStatus(activeEngine, "Contacting RAM-only server & running deterministic audit...");
 
     const apiRes = await runRemoteAudit({
       reg_text: effectiveRegText,
@@ -466,6 +531,7 @@ async function executeAudit() {
     renderMatrixTable(document.getElementById("matrix-table-slot"), audit.results, state.matrixFilter);
     renderIrInspector(irPanel, audit);
     renderLedgerView(ledgerPanel, audit.ledger, Boolean(audit.ledger_verified));
+    renderDisclosureAndQuestions(audit);
 
     resultsSection.classList.remove("hidden");
     [dlWordBtn, dl5ColCsvBtn, dlCsvBtn, dlRegCkBtn, dlDraftCkBtn, dlLedgerBtn, printBtn].forEach((b) => {
@@ -473,7 +539,10 @@ async function executeAudit() {
     });
     resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
+    renderEngineStatus(getActiveEngine());
     showError(`LOUD_FAIL: Audit could not complete — ${err.message || String(err)}`);
+  } finally {
+    if (runAuditBtn) runAuditBtn.disabled = false;
   }
 }
 

@@ -11,7 +11,8 @@
 export const ENGINE_CONFIG = {
   LOCAL_URL: "http://127.0.0.1:8765",
   CLOUD_API_URL: "https://lython-engine-api.onrender.com", // RAM-only private FastAPI engine on Render Free
-  TIMEOUT_MS: 20000,
+  TIMEOUT_MS: 25000,
+  AUDIT_TIMEOUT_MS: 180000, // 180s for cold starts + full 680-sentence RBI Master Direction PDFs
   LOCAL_PING_TIMEOUT_MS: 900,
   DOWNLOAD_EXE_URL: "https://github.com/Tejasis17/thefinvocates-site/releases/latest/download/lython.exe",
 };
@@ -43,6 +44,13 @@ async function fetchJsonWithTimeout(url, options = {}, timeoutMs = ENGINE_CONFIG
       throw new Error(msg);
     }
     return json;
+  } catch (err) {
+    if (err && (err.name === "AbortError" || /aborted/i.test(String(err.message || "")))) {
+      throw new Error(
+        "Request timed out while waking the RAM-only server or compiling a large PDF. Retry once (server is now warm) or use offline lython.exe for instant local processing."
+      );
+    }
+    throw err;
   } finally {
     clearTimeout(timer);
   }
@@ -113,21 +121,25 @@ function requireActiveUrl() {
   return activeEngine.baseUrl;
 }
 
-async function postJson(path, payload) {
+async function postJson(path, payload, timeoutMs = ENGINE_CONFIG.TIMEOUT_MS) {
   const base = requireActiveUrl();
-  return fetchJsonWithTimeout(`${base}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload || {}),
-  });
+  return fetchJsonWithTimeout(
+    `${base}${path}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {}),
+    },
+    timeoutMs
+  );
 }
 
 export async function ingestFile({ filename, role = "reg", data_b64 }) {
-  return postJson("/api/ingest", { filename, role, data_b64 });
+  return postJson("/api/ingest", { filename, role, data_b64 }, ENGINE_CONFIG.AUDIT_TIMEOUT_MS);
 }
 
 export async function fetchOfficialUrl(url) {
-  return postJson("/api/fetch-url", { url });
+  return postJson("/api/fetch-url", { url }, ENGINE_CONFIG.AUDIT_TIMEOUT_MS);
 }
 
 export async function discoverLaws(text) {
@@ -135,7 +147,7 @@ export async function discoverLaws(text) {
 }
 
 export async function runAudit(payload) {
-  return postJson("/api/audit", payload);
+  return postJson("/api/audit", payload, ENGINE_CONFIG.AUDIT_TIMEOUT_MS);
 }
 
 export async function liveCheck(payload) {
@@ -143,17 +155,17 @@ export async function liveCheck(payload) {
 }
 
 export async function exportDocx(payload) {
-  return postJson("/api/export-docx", payload);
+  return postJson("/api/export-docx", payload, ENGINE_CONFIG.AUDIT_TIMEOUT_MS);
 }
 
 export async function exportXlsx(payload) {
-  return postJson("/api/export-xlsx", payload);
+  return postJson("/api/export-xlsx", payload, ENGINE_CONFIG.AUDIT_TIMEOUT_MS);
 }
 
 export async function exportMapCsv(payload) {
-  return postJson("/api/export-map-csv", payload);
+  return postJson("/api/export-map-csv", payload, ENGINE_CONFIG.AUDIT_TIMEOUT_MS);
 }
 
 export async function diffCassettes(payload) {
-  return postJson("/api/diff-cassettes", payload);
+  return postJson("/api/diff-cassettes", payload, ENGINE_CONFIG.AUDIT_TIMEOUT_MS);
 }
