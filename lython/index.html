@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="web/css/styles.css?v=20261223thin1" />
+  <link rel="stylesheet" href="web/css/styles.css?v=20261227rc1" />
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -120,15 +120,16 @@
           <p class="eyebrow" style="margin:0 0 6px;">STANDALONE DESKTOP CONSOLE</p>
           <a id="btn-download-exe" class="primary btn-download-exe" href="https://github.com/Tejasis17/thefinvocates-site/releases/latest/download/lython.exe" download="lython.exe">Download Lython Desktop (.exe)</a>
           <p class="hint" style="margin:6px 0 0;font-size:0.76rem;">
-            Windows 10/11 (x64) &middot; Offline Z3 SMT engine &middot; Direct regulator URL-to-RAM fetch (zero CORS) &middot; Reusable <code>.ck</code> cassettes.
+            Windows 10/11 (x64) &middot; Offline pure-Python D0 engine &middot; Direct regulator URL-to-RAM fetch (zero CORS) &middot; Reusable <code>.ck</code> cassettes.
           </p>
-          <p id="exe-sha256-slot" class="mono" style="margin:4px 0 0;font-size:0.72rem;color:var(--muted,#666);">SHA-256: <span id="exe-sha256-value">8f31119fb22595ba2f6ece94386206910547b0caba6faab78cc2b4c7fa4692bf</span> (154.2 MB · latest-desktop)</p>
+          <p id="exe-sha256-slot" class="mono" style="margin:4px 0 0;font-size:0.72rem;color:var(--muted,#666);">SHA-256: <span id="exe-sha256-value">f81372917d53d0529b852aad89d09cb2f3d1910a23c210e8a7c2ec78ce2f7f33</span> (145.4 MB · latest-desktop)</p>
         </div>
       </div>
     </section>
 
     <div id="engine-status-bar" class="engine-status-bar" role="status" aria-live="polite">
       <span id="engine-status-pill" class="engine-pill">ENGINE: PROBING...</span>
+      <span id="engine-version-badge" class="engine-version-badge" hidden></span>
       <span id="engine-status-note" class="engine-note">Checking local offline console (127.0.0.1:8765) and private verification API...</span>
       <a id="engine-status-dl" class="engine-dl-link" href="https://github.com/Tejasis17/thefinvocates-site/releases/latest/download/lython.exe" download="lython.exe">Download lython.exe</a>
     </div>
@@ -265,6 +266,17 @@
 
       <div id="panel-ir" class="tab-panel" role="tabpanel" aria-labelledby="tab-ir"></div>
       <div id="panel-ledger" class="tab-panel" role="tabpanel" aria-labelledby="tab-ledger"></div>
+
+      <section class="monochrome-disclosures" aria-label="Determinism Disclosure and Open Review Questions">
+        <details class="disclosure-panel" open>
+          <summary><strong>What Was Not Checked &amp; Determinism Disclosure (D0)</strong></summary>
+          <div id="panel-disclosure-slot" class="disclosure-body"></div>
+        </details>
+        <details class="disclosure-panel" open>
+          <summary><strong>Open Review Questions (Q01&ndash;Q07) (<span id="questions-count">0</span>)</strong></summary>
+          <div id="panel-questions-slot" class="disclosure-body"></div>
+        </details>
+      </section>
     </section>
   </main>
 
@@ -292,6 +304,6 @@
       }
     });
   </script>
-  <script type="module" src="web/js/app.js?v=20261223thin1"></script>
+  <script type="module" src="web/js/app.js?v=20261227rc1"></script>
 </body>
 </html>
