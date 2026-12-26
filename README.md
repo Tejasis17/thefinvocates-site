@@ -25,4 +25,4 @@ Regulatory intelligence platform, public consultation archive, worldwide regulat
 
 - **Articles:** Drop a `.pdf` or `.md` file into `articles/` and push to `main`.
 - **Consultations:** Add the PDF to `consultations/` and add a matching card to `consultations.html` (and the Consultations dropdown).
-- **Lython Self-Tests:** Visit `/lython/web/test_suite.html` or run `python -m unittest discover -s lython/tests -v`.
+- **Lython Architecture:** Web Mode sends documents over HTTPS to The Finvocates' private RAM-only verification API (`zero disk writes, zero database storage, zero content logging, zero LLMs`). Offline Desktop Mode (`lython.exe`) runs 100% locally on Windows (`127.0.0.1:8765`) with zero network calls.
