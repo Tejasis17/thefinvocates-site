@@ -1166,7 +1166,19 @@ pre.code-block {
 }
 .pill-p1 { background: #fee2e2; color: #991b1b; }
 .pill-p2 { background: #e5e7eb; color: #374151; }
-.pill-trinary { background: #eef2ff; color: #3730a3; }
+.pill-trinary { background: #f4f3ef; color: #3d3a35; border: 1px solid #dedcd8; }
+.gap-more-drawer {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: #ffffff;
+  border: 1px solid #dedcd8;
+  border-radius: 2px;
+}
+.gap-more-drawer summary {
+  cursor: pointer;
+  color: #171614;
+  font-size: 0.88rem;
+}
 .pill-cite { background: #fef3c7; color: #92400e; }
 .pill-svo { background: #f3f4f6; color: #4b5563; }
 
