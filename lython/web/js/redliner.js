@@ -1,6 +1,6 @@
 /**
  * =========================================================
- * DETERMINISTIC REDLINER & CONTEXTUAL RADIUS RENDERER v0.6
+ * DETERMINISTIC REDLINER & CONTEXTUAL RADIUS RENDERER v7.0
  * =========================================================
  * Priority 1 / Priority 2 Triage + Two-Bit Trinary Venn Badges
  * + Exact Clause-Citation Pins + Separate PDF_CLEANING_LOG Drawer
@@ -226,14 +226,10 @@ export function renderRedlineView(container, audit) {
   const inRadiusGaps = results.filter((r) => r.match_status === "GAP" && r.in_radius !== false);
   const outRadiusGaps = results.filter((r) => r.match_status === "GAP" && r.in_radius === false);
 
-  const gapHtml = inRadiusGaps.length
-    ? `
-      <section class="loudfail-section" aria-label="Priority 1 Missing Obligations in Your Topic">
-        <h3>Priority 1 — Missing Obligations Related to Your Draft (${inRadiusGaps.length})</h3>
-        <p class="hint" style="margin-bottom:14px;">These complete sentences from the governing text intersect your draft’s perimeter and were not addressed:</p>
-        ${inRadiusGaps
-          .map(
-            (g) => `
+  const GAP_DISPLAY_CAP = 25;
+  const visibleGaps = inRadiusGaps.slice(0, GAP_DISPLAY_CAP);
+  const extraGaps = inRadiusGaps.slice(GAP_DISPLAY_CAP);
+  const renderGapItem = (g) => `
           <div class="gap-item">
             <blockquote class="quote-rule">“${escapeHtml(g.reg_sentence)}”</blockquote>
             <details class="tech-trail">
@@ -243,9 +239,17 @@ export function renderRedlineView(container, audit) {
                 <div>Trace: ${escapeHtml(g.traceability)}</div>
               </div>
             </details>
-          </div>`
-          )
-          .join("")}
+          </div>`;
+
+  const gapHtml = inRadiusGaps.length
+    ? `
+      <section class="loudfail-section" aria-label="Priority 1 Missing Obligations in Your Topic">
+        <h3>Priority 1 — Missing Obligations Related to Your Draft (${inRadiusGaps.length})</h3>
+        <p class="hint" style="margin-bottom:14px;">These binding mandatory/prohibited clauses from the governing text intersect your draft’s perimeter and were not addressed:</p>
+        ${visibleGaps.map(renderGapItem).join("")}
+        ${extraGaps.length
+          ? `<details class="gap-more-drawer"><summary><strong>Show ${extraGaps.length} more missing obligation${extraGaps.length === 1 ? "" : "s"}</strong></summary><div style="margin-top:10px;">${extraGaps.map(renderGapItem).join("")}</div></details>`
+          : ""}
       </section>`
     : `<div class="redline-clause status-MATCHED"><strong>No missing obligations were flagged within this draft’s topic radius.</strong></div>`;
 
@@ -270,7 +274,7 @@ export function renderRedlineView(container, audit) {
   };
   const coverageBannerHtml = `
     <div class="card" style="margin:12px 0 16px;padding:12px 14px;border-left:3px solid ${cov.unparsed_review_count ? "#b45309" : "#15803d"};background:var(--fog,#f0efec);font-size:0.88rem;">
-      <strong>Coverage (Fail-Closed v0.6):</strong>
+      <strong>Coverage (Fail-Closed v${escapeHtml(audit.version || "7.0.0")}):</strong>
       Parsed <strong>${cov.parsed_count} / ${cov.total_reg_sentences}</strong> complete statutory sentences;
       <strong>${cov.unparsed_review_count}</strong> unparsed substantive rule${cov.unparsed_review_count === 1 ? "" : "s"} routed to Manual Review;
       <strong>${cov.pdf_cleaning_count ?? cleaningLog.length}</strong> PDF fragments isolated in Cleaning Log.

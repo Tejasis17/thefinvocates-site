@@ -7,7 +7,7 @@ import {
   runAudit as runRemoteAudit,
 } from "./api_client.js?v=20261227rc1";
 import { DEMO_DRAFT_NAME, DEMO_DRAFT_TEXT, DEMO_REGULATION_NAME, DEMO_REGULATION_TEXT } from "./demo_data.js?v=20261222v06";
-import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261223thin1";
+import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261227v7";
 import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261223thin1";
 import {
   build5ColMappingRows,
@@ -30,7 +30,7 @@ const regStatusEl = document.getElementById("reg-status");
 const draftTextEl = document.getElementById("draft-text");
 const regTextEl = document.getElementById("reg-text");
 
-// v0.6: Temporary Circular URL Fetcher (RAM-only) + Live Typing Hint
+// v7.0: Temporary Circular URL Fetcher (RAM-only) + Live Typing Hint
 const regUrlInput = document.getElementById("reg-url-input");
 const regUrlFetchBtn = document.getElementById("reg-url-fetch");
 const liveCheckBadge = document.getElementById("live-check-badge");
