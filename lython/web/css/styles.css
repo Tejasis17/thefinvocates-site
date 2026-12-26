@@ -1202,3 +1202,89 @@ pre.code-block {
   font-weight: 600;
   white-space: nowrap;
 }
+.engine-version-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid #dedcd8;
+  border-radius: 2px;
+  background: #ffffff;
+  color: #171614;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+/* Phase 4: Pure-white Finvocates monochrome Disclosure & Q01-Q07 Panels (zero blue accents) */
+.monochrome-disclosures {
+  margin-top: 22px;
+  display: grid;
+  gap: 12px;
+}
+details.disclosure-panel {
+  background: #ffffff;
+  border: 1px solid #dedcd8;
+  border-radius: 2px;
+  padding: 12px 16px;
+}
+details.disclosure-panel summary {
+  cursor: pointer;
+  font-family: var(--serif);
+  font-size: 1rem;
+  color: #171614;
+  list-style-position: inside;
+}
+.disclosure-body {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #dedcd8;
+  font-family: var(--sans);
+  font-size: 0.84rem;
+  color: #171614;
+  display: grid;
+  gap: 6px;
+}
+.disclosure-row {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.disclosure-empty {
+  margin: 0;
+  color: #615c55;
+  font-size: 0.82rem;
+}
+.question-item {
+  border: 1px solid #dedcd8;
+  border-left: 3px solid #171614;
+  border-radius: 2px;
+  background: #ffffff;
+  padding: 10px 12px;
+}
+.question-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.question-id, .question-risk {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid #dedcd8;
+  border-radius: 2px;
+  background: #ffffff;
+  color: #171614;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.question-text {
+  font-family: var(--sans);
+  font-size: 0.88rem;
+  color: #171614;
+}
+.question-meta {
+  margin-top: 4px;
+  font-size: 0.74rem;
+  color: #615c55;
+}
