@@ -15,12 +15,13 @@ Lython brings schema-grade binary categoricity to written legal, statutory, and 
 
 ---
 
-## 1. Browser Edition (`https://thefinvocates.com/lython/`)
+## 1. Dual-Mode Verification Architecture (`https://thefinvocates.com/lython/`)
 
-The browser edition (`lython/index.html` + `lython/web/`) runs **100% client-side** using vanilla ES Modules:
-- **Zero server infrastructure** — hosted directly inside `Tejasis17/thefinvocates-site/lython/`.
-- **Confidential by default** — client PDFs, DOCX files, and drafts never leave the user's browser and are never sent to any AI/LLM API.
-- **Browser Self-Test Suite:** `/lython/web/test_suite.html`
+Lython offers two strictly zero-LLM verification modes:
+- **Web Mode (Default):** Documents are sent over HTTPS to The Finvocates' private RAM-only verification API (`zero disk writes, zero database storage, zero content logging, zero LLMs`).
+- **Offline Desktop Mode (`lython.exe`):** Runs 100% locally on your Windows PC (`127.0.0.1:8765`) with zero network calls — documents never leave your machine.
+
+The legacy browser-only engine and its stale test pages have been removed from this public site. Verification tests run against the private verification engine repository.
 
 ---
 
@@ -50,7 +51,7 @@ python -m unittest discover -s tests -v
 
 | Path | Purpose |
 | --- | --- |
-| `index.html`, `web/` | Client-side Lython compiler, PDF/DOCX ingestor, redliner UI, and browser self-tests (`web/test_suite.html`) |
+| `index.html`, `web/` | Lython web UI connected via `api_client.js` to the private RAM-only verification API (or local `lython.exe` at `127.0.0.1:8765`) |
 | `models.py`, `parser.py`, `normaliser.py`, `extractor.py` | Core IR (`Atom`, `LogicalClaim`, `DefinitionEdge`, `Instruction`, `Packet`, `Chain`), grammatical sentence gate, SVO & logical-frame extraction |
 | `resolver.py`, `inferencer.py`, `rules/inference_rules.py` | Connector relation resolver & fixed-point logical closure engine (`IR_001`–`IR_011`) |
 | `packetiser.py`, `chainbuilder.py`, `ckwriter.py` | Dependency-closure packets, paragraph chains (`CHAIN BREAK` detection), `.ck` serializer/validator |
