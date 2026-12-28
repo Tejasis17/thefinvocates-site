@@ -46,8 +46,11 @@ async function fetchJsonWithTimeout(url, options = {}, timeoutMs = ENGINE_CONFIG
     return json;
   } catch (err) {
     if (err && (err.name === "AbortError" || /aborted/i.test(String(err.message || "")))) {
+      const isLocal = url.startsWith(normalizeBaseUrl(ENGINE_CONFIG.LOCAL_URL));
       throw new Error(
-        "Request timed out while waking the RAM-only server or compiling a large PDF. Retry once (server is now warm) or use offline lython.exe for instant local processing."
+        isLocal
+          ? "Local lython.exe timed out after 180s while processing a very large document. Ensure you are running v7.0.2+ (100+ page scale engine) or retry once."
+          : "Request timed out while waking the RAM-only server or compiling a very large PDF. Retry once (server is now warm) or use offline lython.exe (v7.0.2+) for instant local processing."
       );
     }
     throw err;

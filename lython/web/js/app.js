@@ -5,7 +5,7 @@ import {
   liveCheck as remoteLiveCheck,
   resolveActiveEngine,
   runAudit as runRemoteAudit,
-} from "./api_client.js?v=20261227rc1";
+} from "./api_client.js?v=20261228v702";
 import { DEMO_DRAFT_NAME, DEMO_DRAFT_TEXT, DEMO_REGULATION_NAME, DEMO_REGULATION_TEXT } from "./demo_data.js?v=20261222v06";
 import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261227v7";
 import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261223thin1";
@@ -483,7 +483,12 @@ async function executeAudit() {
     state.lastBackendUsed = false;
     state.lastBackendFindings = null;
     if (runAuditBtn) runAuditBtn.disabled = true;
-    renderEngineStatus(activeEngine, "Contacting RAM-only server & running deterministic audit...");
+    renderEngineStatus(
+      activeEngine,
+      activeEngine.mode === "LOCAL"
+        ? "Running deterministic audit on local lython.exe (127.0.0.1)..."
+        : "Contacting RAM-only server & running deterministic audit..."
+    );
 
     const apiRes = await runRemoteAudit({
       reg_text: effectiveRegText,
