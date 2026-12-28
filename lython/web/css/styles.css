@@ -725,18 +725,44 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 
 .redline-doc {
   font-family: var(--serif);
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 24px 28px;
+  padding: 20px 24px;
+  font-size: 14px;
+  line-height: 1.55;
 }
 
 .redline-clause {
-  padding: 14px 16px;
+  padding: 16px 20px;
   margin-bottom: 12px;
   border: 1px solid var(--line);
   border-left-width: 4px;
   background: var(--paper);
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+@media (max-width: 720px) {
+  .redline-doc {
+    width: 100%;
+    padding: 12px;
+  }
+  .redline-clause {
+    padding: 12px;
+  }
+}
+
+#results-section,
+.tab-panel.active {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
 }
 
 .redline-clause.status-MATCHED { border-left-color: var(--matched-border); background: #f8fbf8; }
