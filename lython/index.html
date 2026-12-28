@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="web/css/styles.css?v=20261228v703" />
+  <link rel="stylesheet" href="web/css/styles.css?v=20261228v703c" />
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -197,7 +197,10 @@
     <div id="audit-progress" class="audit-progress hidden" role="status" aria-live="polite">
       <div class="audit-progress-head">
         <span id="prog-stage" class="audit-progress-stage">Preparing audit...</span>
-        <span id="prog-meta" class="audit-progress-meta mono">0% &middot; 0.0s</span>
+        <div class="audit-progress-right">
+          <span id="prog-meta" class="audit-progress-meta mono">0% &middot; 0.0s</span>
+          <button id="btn-cancel-audit" type="button" class="audit-cancel-btn hidden">Cancel</button>
+        </div>
       </div>
       <div class="audit-progress-track">
         <div id="prog-fill" class="audit-progress-fill"></div>
@@ -315,6 +318,6 @@
       }
     });
   </script>
-  <script type="module" src="web/js/app.js?v=20261228v703b"></script>
+  <script type="module" src="web/js/app.js?v=20261228v703c"></script>
 </body>
 </html>
