@@ -6,7 +6,7 @@ import {
   resolveActiveEngine,
   runAudit as runRemoteAudit,
   runAuditWithProgress,
-} from "./api_client.js?v=20261228v703b";
+} from "./api_client.js?v=20261228v703c";
 import { DEMO_DRAFT_NAME, DEMO_DRAFT_TEXT, DEMO_REGULATION_NAME, DEMO_REGULATION_TEXT } from "./demo_data.js?v=20261222v06";
 import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261227v7";
 import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261223thin1";
@@ -46,6 +46,18 @@ const progStageEl = document.getElementById("prog-stage");
 const progMetaEl = document.getElementById("prog-meta");
 const progFillEl = document.getElementById("prog-fill");
 const progDetailEl = document.getElementById("prog-detail");
+const cancelAuditBtn = document.getElementById("btn-cancel-audit");
+let activeAuditCancel = null;
+
+if (cancelAuditBtn) {
+  cancelAuditBtn.addEventListener("click", () => {
+    if (activeAuditCancel) {
+      activeAuditCancel.abort();
+      activeAuditCancel = null;
+    }
+    cancelAuditBtn.classList.add("hidden");
+  });
+}
 
 function showProgress(pct, stage, detail = "", indeterminate = false, elapsedSec = null) {
   if (!auditProgressEl || !progStageEl || !progMetaEl || !progFillEl || !progDetailEl) return;
@@ -518,7 +530,9 @@ async function executeAudit() {
       runAuditBtn.textContent = "Auditing...";
     }
     const t0 = performance.now();
-    showProgress(2, "Starting deterministic audit...", activeEngine.mode === "LOCAL" ? "Local offline lython.exe (127.0.0.1)" : "RAM-only verification API", false, 0);
+    activeAuditCancel = new AbortController();
+    if (cancelAuditBtn) cancelAuditBtn.classList.remove("hidden");
+    showProgress(2, "Starting deterministic audit...", activeEngine.mode === "LOCAL" ? "Local offline lython.exe (127.0.0.1 · no timeout)" : "RAM-only verification API (no total timeout)", false, 0);
     renderEngineStatus(
       activeEngine,
       activeEngine.mode === "LOCAL"
@@ -536,7 +550,8 @@ async function executeAudit() {
       },
       ({ pct, stage, detail }) => {
         showProgress(pct, stage, detail, false, (performance.now() - t0) / 1000);
-      }
+      },
+      activeAuditCancel.signal
     );
     const totalSec = (performance.now() - t0) / 1000;
     showProgress(100, "Audit complete", `${(apiRes.findings || []).length} findings verified · SHA-256 ledger locked`, false, totalSec);
@@ -589,8 +604,14 @@ async function executeAudit() {
   } catch (err) {
     hideProgress();
     renderEngineStatus(getActiveEngine());
-    showError(`LOUD_FAIL: Audit could not complete — ${err.message || String(err)}`);
+    if (err && err.name === "UserCancelledError") {
+      showError("Audit cancelled.");
+    } else {
+      showError(`LOUD_FAIL: Audit could not complete — ${err.message || String(err)}`);
+    }
   } finally {
+    activeAuditCancel = null;
+    if (cancelAuditBtn) cancelAuditBtn.classList.add("hidden");
     if (runAuditBtn) {
       runAuditBtn.disabled = false;
       runAuditBtn.textContent = "Run Deterministic Audit & Redline";

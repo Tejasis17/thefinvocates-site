@@ -11,10 +11,10 @@
 export const ENGINE_CONFIG = {
   LOCAL_URL: "http://127.0.0.1:8765",
   CLOUD_API_URL: "https://lython-engine-api.onrender.com", // RAM-only private FastAPI engine on Render Free
-  TIMEOUT_MS: 25000,
-  START_TIMEOUT_MS: 60000,
-  POLL_TIMEOUT_MS: 60000,
-  AUDIT_TIMEOUT_MS: 180000, // 180s for cold starts + full 680-sentence RBI Master Direction PDFs
+  TIMEOUT_MS: 30000,
+  START_TIMEOUT_MS: 0,      // No client timeout when dispatching large PDF jobs
+  POLL_TIMEOUT_MS: 120000,  // Per-poll dead-socket guard only (retried up to 20x)
+  AUDIT_TIMEOUT_MS: 0,      // No artificial client timeout on audits/ingest/exports
   LOCAL_PING_TIMEOUT_MS: 900,
   DOWNLOAD_EXE_URL: "https://github.com/Tejasis17/thefinvocates-site/releases/latest/download/lython.exe",
 };
@@ -29,9 +29,21 @@ function normalizeBaseUrl(url) {
   return String(url || "").trim().replace(/\/+$/, "");
 }
 
-async function fetchJsonWithTimeout(url, options = {}, timeoutMs = ENGINE_CONFIG.TIMEOUT_MS) {
+async function fetchJsonWithTimeout(url, options = {}, timeoutMs = ENGINE_CONFIG.TIMEOUT_MS, cancelSignal = null) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const hasTimer = Number(timeoutMs) > 0;
+  let timedOut = false;
+  const timer = hasTimer ? setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs) : null;
+  const onExternalCancel = () => controller.abort();
+  if (cancelSignal) {
+    if (cancelSignal.aborted) {
+      if (timer) clearTimeout(timer);
+      const cancelErr = new Error("Audit cancelled by user.");
+      cancelErr.name = "UserCancelledError";
+      throw cancelErr;
+    }
+    cancelSignal.addEventListener("abort", onExternalCancel, { once: true });
+  }
   try {
     const res = await fetch(url, { ...options, signal: controller.signal });
     const text = await res.text();
@@ -47,17 +59,23 @@ async function fetchJsonWithTimeout(url, options = {}, timeoutMs = ENGINE_CONFIG
     }
     return json;
   } catch (err) {
-    if (err && (err.name === "AbortError" || /aborted/i.test(String(err.message || "")))) {
+    if (cancelSignal && cancelSignal.aborted) {
+      const cancelErr = new Error("Audit cancelled by user.");
+      cancelErr.name = "UserCancelledError";
+      throw cancelErr;
+    }
+    if (timedOut || (err && (err.name === "AbortError" || /aborted/i.test(String(err.message || ""))))) {
       const isLocal = url.startsWith(normalizeBaseUrl(ENGINE_CONFIG.LOCAL_URL));
       throw new Error(
         isLocal
-          ? "Local lython.exe timed out after 180s while processing a very large document. Ensure you are running v7.0.2+ (100+ page scale engine) or retry once."
-          : "Request timed out while waking the RAM-only server or compiling a very large PDF. Retry once (server is now warm) or use offline lython.exe (v7.0.2+) for instant local processing."
+          ? "Connection to local lython.exe was interrupted. Check the lython.exe console window or retry."
+          : "Network poll timed out waiting for the RAM-only server (connection dropped or server busy). Retry once or use offline lython.exe for unlimited local processing."
       );
     }
     throw err;
   } finally {
-    clearTimeout(timer);
+    if (timer) clearTimeout(timer);
+    if (cancelSignal) cancelSignal.removeEventListener("abort", onExternalCancel);
   }
 }
 
@@ -159,7 +177,7 @@ export async function runAudit(payload) {
  * Start an async RAM-only audit job with live percentage polling (immune to proxy timeouts).
  * Falls back transparently to synchronous POST /api/audit if backend predates v7.0.3.
  */
-export async function runAuditWithProgress(payload, onProgress = null) {
+export async function runAuditWithProgress(payload, onProgress = null, cancelSignal = null) {
   const base = requireActiveUrl();
   let startRes;
   try {
@@ -170,22 +188,42 @@ export async function runAuditWithProgress(payload, onProgress = null) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload || {}),
       },
-      ENGINE_CONFIG.START_TIMEOUT_MS
+      ENGINE_CONFIG.START_TIMEOUT_MS,
+      cancelSignal
     );
   } catch (err) {
+    if (err && err.name === "UserCancelledError") throw err;
     const msg = String((err && err.message) || "");
     if (/HTTP 404|HTTP 405|Not found/i.test(msg)) {
       if (typeof onProgress === "function") {
-        onProgress({ pct: 25, stage: "Running deterministic audit...", detail: "Legacy backend mode", elapsed_s: 0 });
+        onProgress({ pct: 25, stage: "Running deterministic audit...", detail: "Legacy backend mode (no client timeout)", elapsed_s: 0 });
       }
-      return runAudit(payload);
+      return fetchJsonWithTimeout(
+        `${base}/api/audit`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload || {}),
+        },
+        0,
+        cancelSignal
+      );
     }
     throw err;
   }
 
   const jobId = startRes && startRes.job_id;
   if (!jobId) {
-    return runAudit(payload);
+    return fetchJsonWithTimeout(
+      `${base}/api/audit`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload || {}),
+      },
+      0,
+      cancelSignal
+    );
   }
   let lastSnap = {
     pct: startRes.pct || 2,
@@ -197,35 +235,50 @@ export async function runAuditWithProgress(payload, onProgress = null) {
     onProgress(lastSnap);
   }
 
-  const pollDeadline = Date.now() + 600000; // 10 min hard safety ceiling for massive 100+ page PDFs
+  // Unlimited total audit runtime — keeps polling until done, error, 404 (evicted), or user Cancel.
   let consecutivePollErrors = 0;
-  while (Date.now() < pollDeadline) {
-    await new Promise((r) => setTimeout(r, 600));
+  const maxConsecutivePollErrors = 20;
+  while (true) {
+    if (cancelSignal && cancelSignal.aborted) {
+      const cancelErr = new Error("Audit cancelled by user.");
+      cancelErr.name = "UserCancelledError";
+      throw cancelErr;
+    }
+    await new Promise((r) => setTimeout(r, 700));
+    if (cancelSignal && cancelSignal.aborted) {
+      const cancelErr = new Error("Audit cancelled by user.");
+      cancelErr.name = "UserCancelledError";
+      throw cancelErr;
+    }
     let snap;
     try {
       snap = await fetchJsonWithTimeout(
         `${base}/api/audit-status/${encodeURIComponent(jobId)}`,
         { method: "GET" },
-        ENGINE_CONFIG.POLL_TIMEOUT_MS
+        ENGINE_CONFIG.POLL_TIMEOUT_MS,
+        cancelSignal
       );
       consecutivePollErrors = 0;
     } catch (pollErr) {
-      const pMsg = String((pollErr && pollErr.message) || "");
-      // Job truly expired/evicted -> stop immediately
-      if (/HTTP 404|not found|expired/i.test(pMsg)) {
+      if (pollErr && pollErr.name === "UserCancelledError") {
         throw pollErr;
       }
+      const pMsg = String((pollErr && pollErr.message) || "");
+      // Job truly expired/evicted (e.g., server restart/OOM) -> stop loudly
+      if (/HTTP 404|not found|expired/i.test(pMsg)) {
+        throw new Error("Server restarted or cleared this job from RAM (likely Render Free 512 MB limit on a very large PDF). Use offline lython.exe for unlimited local RAM.");
+      }
       consecutivePollErrors += 1;
-      if (consecutivePollErrors >= 6) {
+      if (consecutivePollErrors >= maxConsecutivePollErrors) {
         throw pollErr;
       }
       if (typeof onProgress === "function") {
         onProgress({
           ...lastSnap,
-          detail: `Server busy processing large PDF — retrying status check (${consecutivePollErrors}/5)...`,
+          detail: `Server busy processing — retrying status check (${consecutivePollErrors}/${maxConsecutivePollErrors})...`,
         });
       }
-      await new Promise((r) => setTimeout(r, 1200));
+      await new Promise((r) => setTimeout(r, 1500));
       continue;
     }
     if (snap.status === "error") {
@@ -244,7 +297,6 @@ export async function runAuditWithProgress(payload, onProgress = null) {
       return snap.result;
     }
   }
-  throw new Error("Audit exceeded maximum wait time (10 minutes).");
 }
 
 export async function liveCheck(payload) {
