@@ -1300,3 +1300,57 @@ details.disclosure-panel summary {
   font-size: 0.74rem;
   color: #615c55;
 }
+
+/* v7.0.3 Monochrome Live Audit Progress Bar */
+.audit-progress {
+  margin: 0 0 18px;
+  padding: 12px 16px;
+  border: 1px solid var(--line, #dedcd8);
+  border-radius: 2px;
+  background: #ffffff;
+}
+.audit-progress-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.audit-progress-stage {
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #171614;
+}
+.audit-progress-meta {
+  font-size: 0.78rem;
+  color: #615c55;
+  white-space: nowrap;
+}
+.audit-progress-track {
+  width: 100%;
+  height: 7px;
+  background: #efede9;
+  border: 1px solid #dedcd8;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.audit-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: #171614;
+  transition: width 0.25s ease;
+}
+.audit-progress-fill.indeterminate {
+  width: 35%;
+  animation: lython-prog-slide 1.15s ease-in-out infinite;
+}
+@keyframes lython-prog-slide {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(300%); }
+}
+.audit-progress-detail {
+  margin-top: 6px;
+  font-size: 0.74rem;
+  color: #615c55;
+}
