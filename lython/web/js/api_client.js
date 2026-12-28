@@ -12,6 +12,8 @@ export const ENGINE_CONFIG = {
   LOCAL_URL: "http://127.0.0.1:8765",
   CLOUD_API_URL: "https://lython-engine-api.onrender.com", // RAM-only private FastAPI engine on Render Free
   TIMEOUT_MS: 25000,
+  START_TIMEOUT_MS: 60000,
+  POLL_TIMEOUT_MS: 60000,
   AUDIT_TIMEOUT_MS: 180000, // 180s for cold starts + full 680-sentence RBI Master Direction PDFs
   LOCAL_PING_TIMEOUT_MS: 900,
   DOWNLOAD_EXE_URL: "https://github.com/Tejasis17/thefinvocates-site/releases/latest/download/lython.exe",
@@ -168,7 +170,7 @@ export async function runAuditWithProgress(payload, onProgress = null) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload || {}),
       },
-      ENGINE_CONFIG.TIMEOUT_MS
+      ENGINE_CONFIG.START_TIMEOUT_MS
     );
   } catch (err) {
     const msg = String((err && err.message) || "");
@@ -185,28 +187,58 @@ export async function runAuditWithProgress(payload, onProgress = null) {
   if (!jobId) {
     return runAudit(payload);
   }
+  let lastSnap = {
+    pct: startRes.pct || 2,
+    stage: startRes.stage || "Starting...",
+    detail: startRes.detail || "",
+    elapsed_s: 0,
+  };
   if (typeof onProgress === "function") {
-    onProgress({ pct: startRes.pct || 2, stage: startRes.stage || "Starting...", detail: startRes.detail || "", elapsed_s: 0 });
+    onProgress(lastSnap);
   }
 
   const pollDeadline = Date.now() + 600000; // 10 min hard safety ceiling for massive 100+ page PDFs
+  let consecutivePollErrors = 0;
   while (Date.now() < pollDeadline) {
-    await new Promise((r) => setTimeout(r, 400));
-    const snap = await fetchJsonWithTimeout(
-      `${base}/api/audit-status/${encodeURIComponent(jobId)}`,
-      { method: "GET" },
-      ENGINE_CONFIG.TIMEOUT_MS
-    );
+    await new Promise((r) => setTimeout(r, 600));
+    let snap;
+    try {
+      snap = await fetchJsonWithTimeout(
+        `${base}/api/audit-status/${encodeURIComponent(jobId)}`,
+        { method: "GET" },
+        ENGINE_CONFIG.POLL_TIMEOUT_MS
+      );
+      consecutivePollErrors = 0;
+    } catch (pollErr) {
+      const pMsg = String((pollErr && pollErr.message) || "");
+      // Job truly expired/evicted -> stop immediately
+      if (/HTTP 404|not found|expired/i.test(pMsg)) {
+        throw pollErr;
+      }
+      consecutivePollErrors += 1;
+      if (consecutivePollErrors >= 6) {
+        throw pollErr;
+      }
+      if (typeof onProgress === "function") {
+        onProgress({
+          ...lastSnap,
+          detail: `Server busy processing large PDF — retrying status check (${consecutivePollErrors}/5)...`,
+        });
+      }
+      await new Promise((r) => setTimeout(r, 1200));
+      continue;
+    }
     if (snap.status === "error") {
       throw new Error(snap.error || "Audit execution failed.");
     }
+    lastSnap = {
+      pct: snap.pct ?? lastSnap.pct,
+      stage: snap.stage || lastSnap.stage,
+      detail: snap.detail || "",
+      elapsed_s: snap.elapsed_s ?? lastSnap.elapsed_s,
+    };
     if (typeof onProgress === "function") {
-      onProgress({
-        pct: snap.pct ?? 0,
-        stage: snap.stage || "Working...",
-        detail: snap.detail || "",
-        elapsed_s: snap.elapsed_s ?? 0,
-      });
+      onProgress(lastSnap);
     }
     if (snap.status === "done") {
       return snap.result;

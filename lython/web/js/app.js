@@ -6,7 +6,7 @@ import {
   resolveActiveEngine,
   runAudit as runRemoteAudit,
   runAuditWithProgress,
-} from "./api_client.js?v=20261228v703";
+} from "./api_client.js?v=20261228v703b";
 import { DEMO_DRAFT_NAME, DEMO_DRAFT_TEXT, DEMO_REGULATION_NAME, DEMO_REGULATION_TEXT } from "./demo_data.js?v=20261222v06";
 import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261227v7";
 import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261223thin1";
