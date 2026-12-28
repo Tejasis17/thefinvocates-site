@@ -350,7 +350,26 @@ export async function extractPdfText(arrayBuffer) {
       }
       bodyLines.push(ln.text);
     }
-    const pageText = repairSoftHyphens(bodyLines.join("\n")).trim();
+    // H1: Stitch intra-page soft line wraps (lines not ending in .:;?! followed by continuation line)
+    const stitchedBody = [];
+    for (const rawLn of bodyLines) {
+      const ln = rawLn.trim();
+      if (!ln) continue;
+      if (!stitchedBody.length) {
+        stitchedBody.push(ln);
+        continue;
+      }
+      const prev = stitchedBody[stitchedBody.length - 1];
+      const prevEndsTerm = /[.!?:;]["”’)]*$/.test(prev);
+      const nextStartsMarker = /^(?:\d+(?:\.\d+)*\.?|\([a-zA-Z0-9ivx]+\)|[A-Z]\.|Chapter\b|Annex(?:ure)?\b|Section\b|Part\b|Schedule\b|Appendix\b|[•\-*–—]\s+)/i.test(ln);
+      const prevIsAllCaps = prev === prev.toUpperCase() && /[A-Z]/.test(prev) && prev.split(/\s+/).length <= 12;
+      if ((!prevEndsTerm && !prevIsAllCaps && !nextStartsMarker) || /^[a-z,;)]/.test(ln)) {
+        stitchedBody[stitchedBody.length - 1] = `${prev} ${ln}`;
+      } else {
+        stitchedBody.push(ln);
+      }
+    }
+    const pageText = repairSoftHyphens(stitchedBody.join("\n")).trim();
     if (pageText) pageTexts.push(pageText);
   }
 

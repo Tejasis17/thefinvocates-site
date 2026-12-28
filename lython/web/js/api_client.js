@@ -315,6 +315,10 @@ export async function exportMapCsv(payload) {
   return postJson("/api/export-map-csv", payload, ENGINE_CONFIG.AUDIT_TIMEOUT_MS);
 }
 
+export async function exportPdf(payload) {
+  return postJson("/api/export-pdf", payload, ENGINE_CONFIG.AUDIT_TIMEOUT_MS);
+}
+
 export async function diffCassettes(payload) {
   return postJson("/api/diff-cassettes", payload, ENGINE_CONFIG.AUDIT_TIMEOUT_MS);
 }

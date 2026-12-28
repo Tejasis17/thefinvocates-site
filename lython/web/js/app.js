@@ -1,15 +1,16 @@
 import {
   exportDocx as exportRemoteDocx,
   exportMapCsv as exportRemoteMapCsv,
+  exportPdf as exportRemotePdf,
   getActiveEngine,
   liveCheck as remoteLiveCheck,
   resolveActiveEngine,
   runAudit as runRemoteAudit,
   runAuditWithProgress,
-} from "./api_client.js?v=20261228v703c";
+} from "./api_client.js?v=20261229v711";
 import { DEMO_DRAFT_NAME, DEMO_DRAFT_TEXT, DEMO_REGULATION_NAME, DEMO_REGULATION_TEXT } from "./demo_data.js?v=20261222v06";
-import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261227v7";
-import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261223thin1";
+import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261229v711";
+import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261229v711";
 import {
   build5ColMappingRows,
   buildProvisoExceptionMap,
@@ -188,11 +189,46 @@ function triggerBlobDownload(filename, blob) {
 
 function adaptBackendAuditResponse(apiRes, regText, draftText) {
   const results = apiRes.findings || [];
-  const draftUnits = draftText
-    .split(/\n+/)
-    .map((t) => t.trim())
-    .filter(Boolean)
-    .map((text, idx) => ({ paragraph_id: idx + 1, sentence_id: 1, text }));
+  // H1: ALWAYS build draftUnits directly from engine's canonical stitched_draft_paragraphs
+  // (NEVER re-split raw textarea on \n and misalign P_k findings onto unstitched lines!)
+  const stitchedParas = Array.isArray(apiRes.stitched_draft_paragraphs) ? apiRes.stitched_draft_paragraphs : [];
+  let draftUnits = [];
+  if (stitchedParas.length) {
+    for (const p of stitchedParas) {
+      const pId = Number(p.paragraph_id || String(p.para_id || "").replace(/\D+/g, "") || 1);
+      const sents = Array.isArray(p.sentences) ? p.sentences : [];
+      if (sents.length) {
+        for (const s of sents) {
+          draftUnits.push({
+            paragraph_id: Number(s.paragraph_id || pId),
+            sentence_id: Number(s.sentence_id || 1),
+            text: String(s.text || "").trim(),
+            punctuation_inferred: Boolean(s.punctuation_inferred),
+            stem_expanded: Boolean(s.stem_expanded),
+            list_polarity: s.list_polarity || null,
+          });
+        }
+      } else if (p.text) {
+        draftUnits.push({ paragraph_id: pId, sentence_id: 1, text: String(p.text).trim() });
+      }
+    }
+  } else {
+    // Fallback if older backend without stitched_draft_paragraphs: derive strictly from finding policy_sentence
+    const seen = new Set();
+    for (const f of results) {
+      const refPart = String(f.policy_reference || "").split(":").slice(1).join(":");
+      const pm = refPart.match(/P(\d+)/);
+      if (pm && f.policy_sentence) {
+        const pId = Number(pm[1]);
+        const sId = Number(String(f.policy_sentence_id || "1").split(/[,+]/)[0]) || 1;
+        const k = `${pId}:${sId}`;
+        if (!seen.has(k)) {
+          seen.add(k);
+          draftUnits.push({ paragraph_id: pId, sentence_id: sId, text: String(f.policy_sentence).trim() });
+        }
+      }
+    }
+  }
   const regUnits = (apiRes.cassette && apiRes.cassette.units) || [];
   return {
     regulation: {
@@ -211,6 +247,7 @@ function adaptBackendAuditResponse(apiRes, regText, draftText) {
       filteredUnits: apiRes.draft_cleaning_log || [],
       ck: { source_name: state.draftName, draft_text_sha256_only: true },
     },
+    stitched_draft_paragraphs: stitchedParas,
     results,
     ledger: apiRes.ledger || [],
     csv: apiRes.csv || "",
@@ -842,6 +879,8 @@ if (dl5ColCsvBtn) {
       try {
         const res = await exportRemoteMapCsv({
           draft_text: state.lastDraftText,
+          draft_name: state.draftName,
+          stitched_draft_paragraphs: state.lastAudit.stitched_draft_paragraphs || null,
           findings: state.lastBackendFindings,
         });
         if (res && res.csv) {
@@ -871,4 +910,38 @@ dlLedgerBtn.addEventListener("click", () => {
   if (!state.lastAudit) return;
   downloadBlob("audit_ledger.json", JSON.stringify(state.lastAudit.ledger, null, 2) + "\n", "application/json");
 });
-printBtn.addEventListener("click", () => window.print());
+if (printBtn) {
+  printBtn.addEventListener("click", async () => {
+    if (!state.lastAudit) return;
+    if (state.lastBackendUsed && state.lastBackendFindings) {
+      const origLabel = printBtn.textContent;
+      try {
+        printBtn.disabled = true;
+        printBtn.textContent = "Generating PDF...";
+        const res = await exportRemotePdf({
+          draft_name: state.draftName,
+          reg_name: state.regName,
+          findings: state.lastBackendFindings,
+          summary: state.lastAudit.summary,
+          coverage_report: state.lastAudit.coverage_report,
+          review_questions: state.lastAudit.review_questions,
+          ledger_verified: Boolean(state.lastAudit.ledger_verified),
+        });
+        if (res && res.pdf_b64) {
+          triggerBlobDownload(
+            res.filename || "lython_finvocates_redline_report.pdf",
+            b64ToBlob(res.pdf_b64, "application/pdf")
+          );
+          return;
+        }
+      } catch (err) {
+        showError(`PDF generation failed (${err.message || String(err)}). Please retry or export Word (.docx) / Excel (.csv).`);
+      } finally {
+        printBtn.disabled = false;
+        printBtn.textContent = origLabel;
+      }
+      return;
+    }
+    showError("PDF export requires an active Lython engine connection (local lython.exe or API).");
+  });
+}
