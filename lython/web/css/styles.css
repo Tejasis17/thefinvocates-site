@@ -1312,9 +1312,29 @@ details.disclosure-panel summary {
 .audit-progress-head {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
   margin-bottom: 8px;
+}
+.audit-progress-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.audit-cancel-btn {
+  padding: 2px 9px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border: 1px solid #8a867f;
+  background: #ffffff;
+  color: #171614;
+  border-radius: 2px;
+}
+.audit-cancel-btn:hover:not(:disabled) {
+  background: #171614;
+  color: #ffffff;
+  border-color: #171614;
+  transform: none;
 }
 .audit-progress-stage {
   font-family: var(--sans);
