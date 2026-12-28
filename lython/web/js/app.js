@@ -5,7 +5,8 @@ import {
   liveCheck as remoteLiveCheck,
   resolveActiveEngine,
   runAudit as runRemoteAudit,
-} from "./api_client.js?v=20261228v702";
+  runAuditWithProgress,
+} from "./api_client.js?v=20261228v703";
 import { DEMO_DRAFT_NAME, DEMO_DRAFT_TEXT, DEMO_REGULATION_NAME, DEMO_REGULATION_TEXT } from "./demo_data.js?v=20261222v06";
 import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261227v7";
 import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261223thin1";
@@ -40,6 +41,33 @@ const runAuditBtn = document.getElementById("btn-run");
 const clearBtn = document.getElementById("btn-clear");
 const resultsSection = document.getElementById("results-section");
 const errorBanner = document.getElementById("error-banner");
+const auditProgressEl = document.getElementById("audit-progress");
+const progStageEl = document.getElementById("prog-stage");
+const progMetaEl = document.getElementById("prog-meta");
+const progFillEl = document.getElementById("prog-fill");
+const progDetailEl = document.getElementById("prog-detail");
+
+function showProgress(pct, stage, detail = "", indeterminate = false, elapsedSec = null) {
+  if (!auditProgressEl || !progStageEl || !progMetaEl || !progFillEl || !progDetailEl) return;
+  auditProgressEl.classList.remove("hidden");
+  progStageEl.textContent = stage || "Working...";
+  if (indeterminate) {
+    progFillEl.classList.add("indeterminate");
+    progFillEl.style.width = "";
+  } else {
+    progFillEl.classList.remove("indeterminate");
+    progFillEl.style.width = `${Math.max(0, Math.min(100, Math.round(pct)))}%`;
+  }
+  const elStr = elapsedSec !== null ? `${Number(elapsedSec).toFixed(1)}s` : "";
+  progMetaEl.textContent = indeterminate ? (elStr || "Reading...") : `${Math.round(pct)}%${elStr ? ` · ${elStr}` : ""}`;
+  progDetailEl.textContent = detail || "";
+}
+
+function hideProgress() {
+  if (!auditProgressEl || !progFillEl) return;
+  auditProgressEl.classList.add("hidden");
+  progFillEl.classList.remove("indeterminate");
+}
 
 const statMatched = document.getElementById("stat-matched");
 const statPartial = document.getElementById("stat-partial");
@@ -263,8 +291,10 @@ async function handleFileUpload(inputEl, textEl, statusEl, targetKey) {
   clearError();
   statusEl.classList.remove("error");
   statusEl.textContent = `Extracting ${file.name}...`;
+  showProgress(0, `Reading ${targetKey === "reg" ? "governing document" : "draft"}: ${file.name}`, "Extracting text in browser RAM...", true, 0);
   try {
     const ingested = await ingestUploadedFile(file, targetKey === "reg" ? "REGULATION" : "DRAFT");
+    hideProgress();
     textEl.value = ingested.text;
     if (targetKey === "reg") {
       state.regName = ingested.name;
@@ -283,6 +313,7 @@ async function handleFileUpload(inputEl, textEl, statusEl, targetKey) {
       statusEl.textContent = `Loaded ${ingested.name} (${ingested.units.length} complete sentences; ${skipped} lines in Cleaning Log)${warnSuffix}`;
     }
   } catch (err) {
+    hideProgress();
     statusEl.classList.add("error");
     statusEl.textContent = err.message || String(err);
     showError(err.message || String(err));
@@ -482,21 +513,33 @@ async function executeAudit() {
     state.lastDraftText = draftText;
     state.lastBackendUsed = false;
     state.lastBackendFindings = null;
-    if (runAuditBtn) runAuditBtn.disabled = true;
+    if (runAuditBtn) {
+      runAuditBtn.disabled = true;
+      runAuditBtn.textContent = "Auditing...";
+    }
+    const t0 = performance.now();
+    showProgress(2, "Starting deterministic audit...", activeEngine.mode === "LOCAL" ? "Local offline lython.exe (127.0.0.1)" : "RAM-only verification API", false, 0);
     renderEngineStatus(
       activeEngine,
       activeEngine.mode === "LOCAL"
         ? "Running deterministic audit on local lython.exe (127.0.0.1)..."
-        : "Contacting RAM-only server & running deterministic audit..."
+        : "Running deterministic audit on RAM-only API..."
     );
 
-    const apiRes = await runRemoteAudit({
-      reg_text: effectiveRegText,
-      reg_name: state.regName,
-      cassette: state.regCassette && state.regCassette.schema_version === "6.0" ? state.regCassette : null,
-      draft_text: draftText,
-      draft_name: state.draftName,
-    });
+    const apiRes = await runAuditWithProgress(
+      {
+        reg_text: effectiveRegText,
+        reg_name: state.regName,
+        cassette: state.regCassette && state.regCassette.schema_version === "6.0" ? state.regCassette : null,
+        draft_text: draftText,
+        draft_name: state.draftName,
+      },
+      ({ pct, stage, detail }) => {
+        showProgress(pct, stage, detail, false, (performance.now() - t0) / 1000);
+      }
+    );
+    const totalSec = (performance.now() - t0) / 1000;
+    showProgress(100, "Audit complete", `${(apiRes.findings || []).length} findings verified · SHA-256 ledger locked`, false, totalSec);
     const audit = adaptBackendAuditResponse(apiRes, effectiveRegText, draftText);
     audit.ledger_verified = Boolean(apiRes.ledger_verified);
     state.lastBackendFindings = apiRes.findings || [];
@@ -544,10 +587,14 @@ async function executeAudit() {
     });
     resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
+    hideProgress();
     renderEngineStatus(getActiveEngine());
     showError(`LOUD_FAIL: Audit could not complete — ${err.message || String(err)}`);
   } finally {
-    if (runAuditBtn) runAuditBtn.disabled = false;
+    if (runAuditBtn) {
+      runAuditBtn.disabled = false;
+      runAuditBtn.textContent = "Run Deterministic Audit & Redline";
+    }
   }
 }
 
@@ -595,6 +642,7 @@ clearBtn.addEventListener("click", () => {
   });
   if (v62MetaStrip) v62MetaStrip.classList.add("hidden");
   if (discoverBox) discoverBox.classList.add("hidden");
+  hideProgress();
   resultsSection.classList.add("hidden");
 });
 

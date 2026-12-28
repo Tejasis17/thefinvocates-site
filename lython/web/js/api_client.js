@@ -153,6 +153,68 @@ export async function runAudit(payload) {
   return postJson("/api/audit", payload, ENGINE_CONFIG.AUDIT_TIMEOUT_MS);
 }
 
+/**
+ * Start an async RAM-only audit job with live percentage polling (immune to proxy timeouts).
+ * Falls back transparently to synchronous POST /api/audit if backend predates v7.0.3.
+ */
+export async function runAuditWithProgress(payload, onProgress = null) {
+  const base = requireActiveUrl();
+  let startRes;
+  try {
+    startRes = await fetchJsonWithTimeout(
+      `${base}/api/audit-start`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload || {}),
+      },
+      ENGINE_CONFIG.TIMEOUT_MS
+    );
+  } catch (err) {
+    const msg = String((err && err.message) || "");
+    if (/HTTP 404|HTTP 405|Not found/i.test(msg)) {
+      if (typeof onProgress === "function") {
+        onProgress({ pct: 25, stage: "Running deterministic audit...", detail: "Legacy backend mode", elapsed_s: 0 });
+      }
+      return runAudit(payload);
+    }
+    throw err;
+  }
+
+  const jobId = startRes && startRes.job_id;
+  if (!jobId) {
+    return runAudit(payload);
+  }
+  if (typeof onProgress === "function") {
+    onProgress({ pct: startRes.pct || 2, stage: startRes.stage || "Starting...", detail: startRes.detail || "", elapsed_s: 0 });
+  }
+
+  const pollDeadline = Date.now() + 600000; // 10 min hard safety ceiling for massive 100+ page PDFs
+  while (Date.now() < pollDeadline) {
+    await new Promise((r) => setTimeout(r, 400));
+    const snap = await fetchJsonWithTimeout(
+      `${base}/api/audit-status/${encodeURIComponent(jobId)}`,
+      { method: "GET" },
+      ENGINE_CONFIG.TIMEOUT_MS
+    );
+    if (snap.status === "error") {
+      throw new Error(snap.error || "Audit execution failed.");
+    }
+    if (typeof onProgress === "function") {
+      onProgress({
+        pct: snap.pct ?? 0,
+        stage: snap.stage || "Working...",
+        detail: snap.detail || "",
+        elapsed_s: snap.elapsed_s ?? 0,
+      });
+    }
+    if (snap.status === "done") {
+      return snap.result;
+    }
+  }
+  throw new Error("Audit exceeded maximum wait time (10 minutes).");
+}
+
 export async function liveCheck(payload) {
   return postJson("/api/live-check", payload);
 }
