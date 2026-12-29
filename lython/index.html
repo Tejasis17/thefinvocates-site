@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="web/css/styles.css?v=20261229v711" />
+  <link rel="stylesheet" href="web/css/styles.css?v=20261229v720" />
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -122,7 +122,7 @@
           <p class="hint" style="margin:6px 0 0;font-size:0.76rem;">
             Windows 10/11 (x64) &middot; Offline pure-Python D0 engine &middot; Direct regulator URL-to-RAM fetch (zero CORS) &middot; Reusable <code>.ck</code> cassettes.
           </p>
-          <p id="exe-sha256-slot" class="mono" style="margin:4px 0 0;font-size:0.72rem;color:var(--muted,#666);">SHA-256: <span id="exe-sha256-value">ba018250c1577c60e484084e98f373a187754f28aa219e1db410505026dfc354</span> (145.5 MB · v7.1.2 · latest-desktop)</p>
+          <p id="exe-sha256-slot" class="mono" style="margin:4px 0 0;font-size:0.72rem;color:var(--muted,#666);">SHA-256: <span id="exe-sha256-value">8bc977b87360105ef5ce024f23d30b1065db24f400682ce8a642a946d8b81119</span> (146.4 MB · v7.2.0 · latest-desktop)</p>
         </div>
       </div>
     </section>
@@ -133,6 +133,13 @@
       <span id="engine-status-note" class="engine-note">Checking local offline console (127.0.0.1:8765) and private verification API...</span>
       <a id="engine-status-dl" class="engine-dl-link" href="https://github.com/Tejasis17/thefinvocates-site/releases/latest/download/lython.exe" download="lython.exe">Download lython.exe</a>
     </div>
+
+    <div class="workspace-tabs" role="tablist" aria-label="Lython Workspace Mode">
+      <button id="ws-tab-audit" class="ws-tab-btn active" type="button" role="tab" aria-selected="true" aria-controls="ws-panel-audit">Compliance Redline Audit</button>
+      <button id="ws-tab-ck" class="ws-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="ws-panel-ck">Generate &amp; Verify .ck</button>
+    </div>
+
+    <div id="ws-panel-audit" class="ws-panel active" role="tabpanel" aria-labelledby="ws-tab-audit">
 
     <section class="intake-grid" aria-label="Document Intake">
       <div class="intake-panel">
@@ -292,6 +299,40 @@
         </details>
       </section>
     </section>
+    </div>
+
+    <div id="ws-panel-ck" class="ws-panel" role="tabpanel" aria-labelledby="ws-tab-ck">
+      <section class="intake-grid" aria-label="Generate and Verify .ck Capsule">
+        <div class="intake-panel">
+          <p class="eyebrow" style="margin:0;">CAPSULE GENERATOR</p>
+          <h2>Generate a Tamper-Evident <code>.ck</code> Capsule</h2>
+          <p class="hint">Convert any PDF, TXT file, or raw legal text into a hygiene-cleaned, SHA-256 sealed <code>.ck</code> file (100% RAM-only).</p>
+          <label for="ck-title-input" class="hint" style="font-size:0.8rem;font-weight:600;">Optional Title / Label</label>
+          <input id="ck-title-input" type="text" placeholder="e.g., RBI Master Direction on KYC (2025)" style="width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:var(--radius);font-family:var(--sans);font-size:0.9rem;background:var(--paper);color:var(--ink);" />
+          <div class="file-row">
+            <input id="ck-source-file" type="file" accept=".pdf,.txt,.md" aria-label="Upload PDF or TXT to generate .ck capsule" />
+          </div>
+          <textarea id="ck-source-text" placeholder="Or paste raw statutory/policy text here to generate a SHA-256 sealed .ck capsule..."></textarea>
+          <div class="btn-group">
+            <button id="btn-generate-ck" class="primary" type="button">Generate &amp; Download .ck</button>
+          </div>
+          <div id="ck-gen-result" class="ck-result-box hidden" aria-live="polite"></div>
+        </div>
+
+        <div class="intake-panel">
+          <p class="eyebrow" style="margin:0;">INTEGRITY VERIFIER</p>
+          <h2>Verify an Existing <code>.ck</code> File</h2>
+          <p class="hint">Recomputes canonical SHA-256 to prove whether a <code>.ck</code> file has been altered by even 1 single byte.</p>
+          <div class="file-row">
+            <input id="ck-verify-file" type="file" accept=".ck,.json" aria-label="Upload .ck file to verify SHA-256 integrity" />
+          </div>
+          <div class="btn-group">
+            <button id="btn-verify-ck" class="primary" type="button">Verify .ck Integrity</button>
+          </div>
+          <div id="ck-verify-result" class="ck-result-box hidden" aria-live="polite"></div>
+        </div>
+      </section>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -318,6 +359,6 @@
       }
     });
   </script>
-  <script type="module" src="web/js/app.js?v=20261229v711"></script>
+  <script type="module" src="web/js/app.js?v=20261229v720"></script>
 </body>
 </html>
