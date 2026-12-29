@@ -1400,3 +1400,84 @@ details.disclosure-panel summary {
   font-size: 0.74rem;
   color: #615c55;
 }
+
+/* v7.2.0: Workspace 2-tab bar, Severity drawers & .ck capsule result boxes */
+.workspace-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 18px;
+  border-bottom: 1.5px solid var(--ink);
+  padding-bottom: 0;
+}
+.ws-tab-btn {
+  border: 1px solid var(--line);
+  border-bottom: none;
+  background: var(--fog);
+  color: var(--charcoal);
+  padding: 10px 18px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.ws-tab-btn.active {
+  background: var(--ink);
+  color: var(--ink-inv);
+  border-color: var(--ink);
+}
+.ws-tab-btn:hover:not(.active) {
+  background: #e8e6e1;
+  color: var(--ink);
+  transform: none;
+}
+.ws-panel { display: none; }
+.ws-panel.active { display: block; }
+
+details.severity-drawer {
+  border: 1px solid var(--line);
+  border-left: 3.5px solid var(--line-strong);
+  background: var(--card);
+  margin-bottom: 12px;
+}
+details.severity-drawer.grp-ctr { border-left-color: var(--gap-border); }
+details.severity-drawer.grp-gap { border-left-color: var(--gap-border); }
+details.severity-drawer.grp-par { border-left-color: var(--partial-border); }
+details.severity-drawer.grp-rev { border-left-color: var(--review-border); }
+details.severity-drawer.grp-mat { border-left-color: var(--matched-border); }
+details.severity-drawer > summary {
+  cursor: pointer;
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--fog);
+  font-size: 0.94rem;
+}
+details.severity-drawer > summary .sev-count {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+}
+.severity-drawer-body { padding: 12px 14px 4px; }
+
+.ck-result-box {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  word-break: break-all;
+}
+.ck-result-box.ck-ok {
+  background: var(--matched-bg);
+  border-color: var(--matched-border);
+  color: var(--matched-ink);
+}
+.ck-result-box.ck-err {
+  background: var(--gap-bg);
+  border-color: var(--gap-border);
+  color: var(--gap-ink);
+}
