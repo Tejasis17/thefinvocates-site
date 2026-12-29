@@ -322,3 +322,80 @@ export async function exportPdf(payload) {
 export async function diffCassettes(payload) {
   return postJson("/api/diff-cassettes", payload, ENGINE_CONFIG.AUDIT_TIMEOUT_MS);
 }
+
+/**
+ * v7.2.0 Part D: Generate & Verify tamper-evident `.ck` capsules (RAM-only).
+ * Works seamlessly on both Private Cloud API (multipart) and Local Desktop (JSON base64).
+ */
+export async function generateCkCapsule({ file = null, text = "", title = "" }) {
+  const base = requireActiveUrl();
+  if (activeEngine.mode === "LOCAL") {
+    let data_b64 = null;
+    let filename = "document.txt";
+    if (file) {
+      filename = file.name;
+      const buf = await file.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      }
+      data_b64 = btoa(bin);
+    }
+    const json = await postJson("/api/v1/generate-ck", { filename, title, text, data_b64 }, 0);
+    const bin = atob(json.ck_b64 || "");
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+    return {
+      blob: new Blob([bytes], { type: "application/octet-stream" }),
+      filename: json.filename || "capsule.ck",
+      payloadSha256: json.payload_sha256 || "",
+      rawSha256: json.raw_input_sha256 || "",
+      generatedUtc: json.generated_at_utc || "",
+      generatedIst: json.generated_at_ist || "",
+    };
+  }
+  const fd = new FormData();
+  if (file) fd.append("file", file);
+  else fd.append("text", text);
+  fd.append("title", title || "");
+  const res = await fetch(`${base}/api/v1/generate-ck`, { method: "POST", body: fd });
+  if (!res.ok) {
+    let msg = `HTTP ${res.status}`;
+    try {
+      const err = await res.json();
+      msg = err.detail || err.error || msg;
+    } catch {}
+    throw new Error(msg);
+  }
+  const blob = await res.blob();
+  const disp = res.headers.get("content-disposition") || "";
+  const m = disp.match(/filename="?([^"]+)"?/i);
+  return {
+    blob,
+    filename: (m && m[1]) || "capsule.ck",
+    payloadSha256: res.headers.get("x-lython-ck-sha256") || "",
+    rawSha256: res.headers.get("x-lython-raw-sha256") || "",
+    generatedUtc: res.headers.get("x-lython-generated-utc") || "",
+    generatedIst: "",
+  };
+}
+
+export async function verifyCkCapsule(file) {
+  const base = requireActiveUrl();
+  if (activeEngine.mode === "LOCAL") {
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    return postJson("/api/v1/verify-ck", { data_b64: btoa(bin) }, 0);
+  }
+  const fd = new FormData();
+  fd.append("file", file);
+  const res = await fetch(`${base}/api/v1/verify-ck`, { method: "POST", body: fd });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.detail || json.error || `HTTP ${res.status}`);
+  return json;
+}

@@ -2,14 +2,16 @@ import {
   exportDocx as exportRemoteDocx,
   exportMapCsv as exportRemoteMapCsv,
   exportPdf as exportRemotePdf,
+  generateCkCapsule as generateRemoteCk,
   getActiveEngine,
   liveCheck as remoteLiveCheck,
   resolveActiveEngine,
   runAudit as runRemoteAudit,
   runAuditWithProgress,
-} from "./api_client.js?v=20261229v711";
+  verifyCkCapsule as verifyRemoteCk,
+} from "./api_client.js?v=20261229v720";
 import { DEMO_DRAFT_NAME, DEMO_DRAFT_TEXT, DEMO_REGULATION_NAME, DEMO_REGULATION_TEXT } from "./demo_data.js?v=20261222v06";
-import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261229v711";
+import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261229v720";
 import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261229v711";
 import {
   build5ColMappingRows,
@@ -943,5 +945,111 @@ if (printBtn) {
       return;
     }
     showError("PDF export requires an active Lython engine connection (local lython.exe or API).");
+  });
+}
+
+// v7.2.0 Part D: Workspace 2-tab switcher + `.ck` Capsule Generator & Verifier
+const wsTabAudit = document.getElementById("ws-tab-audit");
+const wsTabCk = document.getElementById("ws-tab-ck");
+const wsPanelAudit = document.getElementById("ws-panel-audit");
+const wsPanelCk = document.getElementById("ws-panel-ck");
+
+function switchWorkspace(target) {
+  const isCk = target === "ck";
+  if (wsTabAudit) {
+    wsTabAudit.classList.toggle("active", !isCk);
+    wsTabAudit.setAttribute("aria-selected", String(!isCk));
+  }
+  if (wsTabCk) {
+    wsTabCk.classList.toggle("active", isCk);
+    wsTabCk.setAttribute("aria-selected", String(isCk));
+  }
+  if (wsPanelAudit) wsPanelAudit.classList.toggle("active", !isCk);
+  if (wsPanelCk) wsPanelCk.classList.toggle("active", isCk);
+}
+if (wsTabAudit) wsTabAudit.addEventListener("click", () => switchWorkspace("audit"));
+if (wsTabCk) wsTabCk.addEventListener("click", () => switchWorkspace("ck"));
+
+const btnGenCk = document.getElementById("btn-generate-ck");
+const ckTitleInput = document.getElementById("ck-title-input");
+const ckSourceFile = document.getElementById("ck-source-file");
+const ckSourceText = document.getElementById("ck-source-text");
+const ckGenResult = document.getElementById("ck-gen-result");
+
+if (btnGenCk && ckGenResult) {
+  btnGenCk.addEventListener("click", async () => {
+    const file = (ckSourceFile && ckSourceFile.files && ckSourceFile.files[0]) || null;
+    const text = (ckSourceText && ckSourceText.value.trim()) || "";
+    const title = (ckTitleInput && ckTitleInput.value.trim()) || "";
+    if (!file && !text) {
+      ckGenResult.className = "ck-result-box ck-err";
+      ckGenResult.textContent = "Upload a PDF/TXT file or paste raw text first.";
+      return;
+    }
+    const orig = btnGenCk.textContent;
+    btnGenCk.disabled = true;
+    btnGenCk.textContent = "Generating .ck...";
+    try {
+      const engine = getActiveEngine();
+      if (engine.mode === "DISCONNECTED") {
+        const retried = await resolveActiveEngine();
+        renderEngineStatus(retried);
+      }
+      const res = await generateRemoteCk({ file, text, title });
+      triggerBlobDownload(res.filename, res.blob);
+      ckGenResult.className = "ck-result-box ck-ok";
+      ckGenResult.innerHTML = [
+        `<strong>SEALED &amp; DOWNLOADED:</strong> <code>${escHtmlLocal(res.filename)}</code>`,
+        `<div><strong>Payload SHA-256:</strong> <code class="mono">${escHtmlLocal(res.payloadSha256)}</code></div>`,
+        `<div><strong>Raw SHA-256:</strong> <code class="mono">${escHtmlLocal(res.rawSha256)}</code></div>`,
+        res.generatedUtc ? `<div><strong>Generated:</strong> ${escHtmlLocal(res.generatedUtc)}${res.generatedIst ? ` (${escHtmlLocal(res.generatedIst)})` : ""}</div>` : "",
+      ].filter(Boolean).join("");
+    } catch (err) {
+      ckGenResult.className = "ck-result-box ck-err";
+      ckGenResult.textContent = `Generation failed: ${err.message || String(err)}`;
+    } finally {
+      btnGenCk.disabled = false;
+      btnGenCk.textContent = orig;
+    }
+  });
+}
+
+const btnVerifyCk = document.getElementById("btn-verify-ck");
+const ckVerifyFile = document.getElementById("ck-verify-file");
+const ckVerifyResult = document.getElementById("ck-verify-result");
+
+if (btnVerifyCk && ckVerifyResult) {
+  btnVerifyCk.addEventListener("click", async () => {
+    const file = (ckVerifyFile && ckVerifyFile.files && ckVerifyFile.files[0]) || null;
+    if (!file) {
+      ckVerifyResult.className = "ck-result-box ck-err";
+      ckVerifyResult.textContent = "Select a .ck file to verify first.";
+      return;
+    }
+    const orig = btnVerifyCk.textContent;
+    btnVerifyCk.disabled = true;
+    btnVerifyCk.textContent = "Verifying...";
+    try {
+      const engine = getActiveEngine();
+      if (engine.mode === "DISCONNECTED") {
+        const retried = await resolveActiveEngine();
+        renderEngineStatus(retried);
+      }
+      const res = await verifyRemoteCk(file);
+      const isOk = res.status === "VERIFIED";
+      ckVerifyResult.className = `ck-result-box ${isOk ? "ck-ok" : "ck-err"}`;
+      ckVerifyResult.innerHTML = [
+        `<strong>${escHtmlLocal(res.status || "UNKNOWN")}</strong>${res.source_filename ? ` &middot; ${escHtmlLocal(res.source_filename)}` : ""}`,
+        res.claimed_sha256 ? `<div><strong>Claimed SHA-256:</strong> <code class="mono">${escHtmlLocal(res.claimed_sha256)}</code></div>` : "",
+        res.computed_sha256 ? `<div><strong>Computed SHA-256:</strong> <code class="mono">${escHtmlLocal(res.computed_sha256)}</code></div>` : "",
+        res.generated_at_utc ? `<div><strong>Generated UTC:</strong> ${escHtmlLocal(res.generated_at_utc)}</div>` : "",
+      ].filter(Boolean).join("");
+    } catch (err) {
+      ckVerifyResult.className = "ck-result-box ck-err";
+      ckVerifyResult.textContent = `Verification failed: ${err.message || String(err)}`;
+    } finally {
+      btnVerifyCk.disabled = false;
+      btnVerifyCk.textContent = orig;
+    }
   });
 }

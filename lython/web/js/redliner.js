@@ -143,115 +143,62 @@ function renderFindingBlock(x) {
 export function renderRedlineView(container, audit) {
   const { draft, regulation, results, summary } = audit;
 
-  const byDraftKey = new Map();
-  for (const r of results) {
-    if (!r.policy_sentence_id || r.policy_reference === "NONE") continue;
-    const refPart = String(r.policy_reference).split(":").slice(1).join(":");
-    const pIds = Array.from(refPart.matchAll(/P(\d+)/g), (m) => Number(m[1]));
-    if (!pIds.length) continue;
-    const sIds = String(r.policy_sentence_id).split(/[,+]/).map((x) => x.trim()).filter(Boolean);
-    sIds.forEach((sId, idx) => {
-      const pId = pIds[idx] ?? pIds[0];
-      const key = `${pId}:${sId}`;
-      if (!byDraftKey.has(key)) byDraftKey.set(key, []);
-      byDraftKey.get(key).push(r);
-    });
-  }
+  const contradictions = results.filter((r) => r.match_status === "CONTRADICTION");
+  const missingP1 = results.filter((r) => r.match_status === "GAP" && r.in_radius !== false);
+  const partials = results.filter((r) => r.match_status === "PARTIAL");
+  const reviews = results.filter((r) => r.match_status === "REVIEW");
+  const aligned = results.filter((r) => r.match_status === "MATCHED");
+  const outRadiusGaps = results.filter((r) => r.match_status === "GAP" && r.in_radius === false);
 
   const summaryBits = [];
   if (summary.CONTRADICTION) summaryBits.push(`${summary.CONTRADICTION} contradiction${summary.CONTRADICTION === 1 ? "" : "s"}`);
-  if (summary.REVIEW) summaryBits.push(`${summary.REVIEW} item${summary.REVIEW === 1 ? "" : "s"} needing review`);
-  if (summary.PARTIAL) summaryBits.push(`${summary.PARTIAL} clause${summary.PARTIAL === 1 ? "" : "s"} needing revision`);
-  if (summary.GAP) summaryBits.push(`${summary.GAP} missing obligation${summary.GAP === 1 ? "" : "s"} in this topic`);
-  if (summary.MATCHED) summaryBits.push(`${summary.MATCHED} aligned rule${summary.MATCHED === 1 ? "" : "s"}`);
+  if (summary.GAP) summaryBits.push(`${summary.GAP} missing obligation${summary.GAP === 1 ? "" : "s"}`);
+  if (summary.PARTIAL) summaryBits.push(`${summary.PARTIAL} needing revision`);
+  if (summary.REVIEW) summaryBits.push(`${summary.REVIEW} needing review`);
+  if (summary.MATCHED) summaryBits.push(`${summary.MATCHED} aligned`);
   const overviewLine = summaryBits.length
-    ? `Checked ${draft.units.length} draft sentence${draft.units.length === 1 ? "" : "s"} against ${regulation.units.length} complete statutory sentence${regulation.units.length === 1 ? "" : "s"}: found ${summaryBits.join(", ")}.`
+    ? `Checked ${draft.units.length} draft sentence${draft.units.length === 1 ? "" : "s"} against ${regulation.units.length} complete statutory sentence${regulation.units.length === 1 ? "" : "s"}: ${summaryBits.join(", ")}.`
     : `Checked ${draft.units.length} draft sentence${draft.units.length === 1 ? "" : "s"} against ${regulation.units.length} complete statutory sentence${regulation.units.length === 1 ? "" : "s"}. No conflicts found.`;
 
-  const blocksHtml = draft.units
-    .map((u) => {
-      const key = `${u.paragraph_id}:${u.sentence_id}`;
-      const linked = (byDraftKey.get(key) || [])
-        .slice()
-        .sort((a, b) => (STATUS_ORDER[a.match_status] ?? 9) - (STATUS_ORDER[b.match_status] ?? 9));
-      if (isHeadingLine(u.text) && !linked.length) {
-        return `<h4 class="redline-heading">${escapeHtml(u.text)}</h4>`;
-      }
+  const renderGroupCard = (r) => {
+    const cssClass = r.match_status === "CONTRADICTION" ? "status-GAP" : `status-${safeStatus(r.match_status)}`;
+    const draftQuote = r.policy_sentence
+      ? `<div class="redline-text">${r.match_status === "CONTRADICTION" ? `<span class="redline-strike">${escapeHtml(r.policy_sentence)}</span>` : escapeHtml(r.policy_sentence)}</div>`
+      : "";
+    return `
+      <article class="redline-clause ${cssClass}">
+        <div class="clause-top">
+          <span class="badge badge-${safeStatus(r.match_status)}">${escapeHtml(STATUS_LABELS[safeStatus(r.match_status)] || r.match_status)}</span>
+          <span class="clause-ref mono">${escapeHtml(r.rule_id)}</span>
+          ${r.policy_reference && r.policy_reference !== "NONE" ? `<span class="meta-pill pill-svo">${escapeHtml(r.policy_reference)}</span>` : ""}
+        </div>
+        ${draftQuote}
+        <div class="clause-findings">${renderFindingBlock(r)}</div>
+      </article>`;
+  };
 
-      let topStatus = "MATCHED";
-      if (linked.some((x) => x.match_status === "CONTRADICTION")) topStatus = "CONTRADICTION";
-      else if (linked.some((x) => x.match_status === "REVIEW")) topStatus = "REVIEW";
-      else if (linked.some((x) => x.match_status === "PARTIAL")) topStatus = "PARTIAL";
-      else if (!linked.length) topStatus = "UNMAPPED";
+  // v7.2.0 B2: Strict severity grouping — ONLY Contradictions expanded by default;
+  // all other buckets collapsed with lazy DOM rendering on toggle event.
+  const groups = [
+    { key: "ctr", title: "Categorical Contradictions", items: contradictions, open: true, cls: "grp-ctr" },
+    { key: "gap", title: "Missing Statutory Mandates (P1)", items: missingP1, open: false, cls: "grp-gap" },
+    { key: "par", title: "Needs Revision (Partial)", items: partials, open: false, cls: "grp-par" },
+    { key: "rev", title: "Needs Review", items: reviews, open: false, cls: "grp-rev" },
+    { key: "mat", title: "Aligned Clauses", items: aligned, open: false, cls: "grp-mat" },
+  ];
 
-      const primaryPillLabel = topStatus === "UNMAPPED"
-        ? "No direct rule matched"
-        : (STATUS_LABELS[topStatus] || "Review");
-      const badgeClass = topStatus === "UNMAPPED" ? "REVIEW" : safeStatus(topStatus);
-      const countNote = linked.length > 1 ? `<span class="issue-count">${linked.length} findings</span>` : "";
-      const inferredPill = u.punctuation_inferred
-        ? `<span class="meta-pill pill-svo">Punctuation-inferred</span>`
-        : (u.stem_expanded ? `<span class="meta-pill pill-svo">Stem-expanded (${escapeHtml(u.list_polarity || "AND")})</span>` : "");
-
-      const textMarkup =
-        topStatus === "CONTRADICTION"
-          ? `<span class="redline-strike">${escapeHtml(u.text)}</span>`
-          : escapeHtml(u.text);
-
-      const primaryFindings = linked.slice(0, 3);
-      const extraFindings = linked.slice(3);
-      const notesHtml = linked.length
-        ? primaryFindings.map(renderFindingBlock).join("") +
-          (extraFindings.length
-            ? `<details class="more-findings"><summary>Show ${extraFindings.length} additional related finding${extraFindings.length === 1 ? "" : "s"}</summary>${extraFindings.map(renderFindingBlock).join("")}</details>`
-            : "")
-        : `<p class="plain-quiet">No contradiction, self-consistency defect, or direct clause match was found for this sentence. If this addresses a regulated activity, double-check the missing obligations list below.</p>`;
-
-      const cssClass = topStatus === "CONTRADICTION" ? "status-GAP" : (topStatus === "UNMAPPED" ? "status-REVIEW" : `status-${topStatus}`);
-
-      return `
-        <article class="redline-clause ${cssClass}">
-          <div class="clause-top">
-            <span class="clause-ref">Draft sentence ${u.paragraph_id}.${u.sentence_id}</span>
-            <span class="badge badge-${badgeClass}">${escapeHtml(primaryPillLabel)}</span>
-            ${inferredPill}
-            ${countNote}
-          </div>
-          <div class="redline-text">${textMarkup}</div>
-          <div class="clause-findings">${notesHtml}</div>
-        </article>`;
-    })
+  const groupsHtml = groups
+    .map(
+      (g) => `
+      <details class="severity-drawer ${g.cls}" data-sev-key="${g.key}" ${g.open ? "open" : ""}>
+        <summary>
+          <strong>${escapeHtml(g.title)}</strong>
+          <span class="sev-count">${g.items.length}</span>
+        </summary>
+        <div class="severity-drawer-body" data-sev-body="${g.key}"></div>
+      </details>`
+    )
     .join("");
-
-  const inRadiusGaps = results.filter((r) => r.match_status === "GAP" && r.in_radius !== false);
-  const outRadiusGaps = results.filter((r) => r.match_status === "GAP" && r.in_radius === false);
-
-  const GAP_DISPLAY_CAP = 25;
-  const visibleGaps = inRadiusGaps.slice(0, GAP_DISPLAY_CAP);
-  const extraGaps = inRadiusGaps.slice(GAP_DISPLAY_CAP);
-  const renderGapItem = (g) => `
-          <div class="gap-item">
-            <blockquote class="quote-rule">“${escapeHtml(g.reg_sentence)}”</blockquote>
-            <details class="tech-trail">
-              <summary>Technical audit trail (${escapeHtml(g.rule_id)})</summary>
-              <div class="tech-trail-body mono">
-                <div>Statutory IR: ${escapeHtml(g.reg_atom)}</div>
-                <div>Trace: ${escapeHtml(g.traceability)}</div>
-              </div>
-            </details>
-          </div>`;
-
-  const gapHtml = inRadiusGaps.length
-    ? `
-      <section class="loudfail-section" aria-label="Priority 1 Missing Obligations in Your Topic">
-        <h3>Priority 1 — Missing Obligations Related to Your Draft (${inRadiusGaps.length})</h3>
-        <p class="hint" style="margin-bottom:14px;">These binding mandatory/prohibited clauses from the governing text intersect your draft’s perimeter and were not addressed:</p>
-        ${visibleGaps.map(renderGapItem).join("")}
-        ${extraGaps.length
-          ? `<details class="gap-more-drawer"><summary><strong>Show ${extraGaps.length} more missing obligation${extraGaps.length === 1 ? "" : "s"}</strong></summary><div style="margin-top:10px;">${extraGaps.map(renderGapItem).join("")}</div></details>`
-          : ""}
-      </section>`
-    : `<div class="redline-clause status-MATCHED"><strong>No missing obligations were flagged within this draft’s topic radius.</strong></div>`;
 
   const outRadiusDrawer = outRadiusGaps.length
     ? `<details class="card" style="margin-top:16px;"><summary><strong>Priority 2 — Background clauses outside this draft’s perimeter (${outRadiusGaps.length})</strong> — low/no intersection with your draft; available in the Matrix &amp; CSV</summary><p class="hint" style="margin-top:8px;">Lython separates unrelated statutory chapters into Priority 2 so you can focus strictly on active breaches and intersecting obligations.</p></details>`
@@ -274,36 +221,67 @@ export function renderRedlineView(container, audit) {
   };
   const coverageBannerHtml = `
     <div class="card" style="margin:12px 0 16px;padding:12px 14px;border-left:3px solid ${cov.unparsed_review_count ? "#b45309" : "#15803d"};background:var(--fog,#f0efec);font-size:0.88rem;">
-      <strong>Coverage (Fail-Closed v${escapeHtml(audit.version || "7.0.0")}):</strong>
+      <strong>Coverage (Fail-Closed v${escapeHtml(audit.version || "7.2.0")}):</strong>
       Parsed <strong>${cov.parsed_count} / ${cov.total_reg_sentences}</strong> complete statutory sentences;
       <strong>${cov.unparsed_review_count}</strong> unparsed substantive rule${cov.unparsed_review_count === 1 ? "" : "s"} routed to Manual Review;
       <strong>${cov.pdf_cleaning_count ?? cleaningLog.length}</strong> PDF fragments isolated in Cleaning Log.
-      ${cov.stem_expanded_count ? ` <strong>${cov.stem_expanded_count}</strong> bullet sentences stem-expanded.` : ""}
-      ${cov.punctuation_inferred_count ? ` <strong>${cov.punctuation_inferred_count}</strong> punctuation-blind clauses recovered.` : ""}
-      <div class="hint" style="margin-top:4px;font-size:0.78rem;">Constraints checked: ${escapeHtml(cov.constraints_checked)}.</div>
+      <div class="hint" style="margin-top:4px;font-size:0.78rem;">Ordered strictly by severity. Non-contradiction sections are collapsed by default to keep large audits fast.</div>
     </div>`;
-
-  const unparsedRows = results.filter((r) => String(r.rule_id || "").startsWith("UNPARSED_") || String(r.rule_id || "").startsWith("HOMOGLYPH_"));
-  const unparsedSection = unparsedRows.length
-    ? `<details class="card" style="margin-top:16px;" open>
-         <summary><strong>Manual Review Queue (${unparsedRows.length})</strong> — unparsed substantive governing rules &amp; homoglyph warnings</summary>
-         <div style="margin-top:10px;">${unparsedRows.map(renderFindingBlock).join("")}</div>
-       </details>`
-    : "";
 
   container.innerHTML = `
     <div class="redline-doc">
       <div class="redline-header">
-        <h3 style="margin:0 0 6px;">Priority 1 — Deterministic Draft Redline</h3>
+        <h3 style="margin:0 0 6px;">Examiner Audit Findings — Severity Ordered</h3>
         <p class="audit-overview">${escapeHtml(overviewLine)}</p>
         ${coverageBannerHtml}
       </div>
-      ${blocksHtml || '<p class="hint">No complete sentences were found in your draft.</p>'}
-      ${unparsedSection}
-      ${gapHtml}
+      ${groupsHtml}
       ${outRadiusDrawer}
       ${filteredDrawer}
     </div>`;
+
+  // Wire lazy DOM rendering on toggle so 2,000+ findings never lag the browser
+  const byKey = new Map(groups.map((g) => [g.key, g]));
+  const CAP = 50;
+  const renderBucket = (bodyEl, items) => {
+    if (!items.length) {
+      bodyEl.innerHTML = '<p class="hint" style="padding:8px 0;">None in this audit run.</p>';
+      return;
+    }
+    let shown = Math.min(items.length, CAP);
+    const draw = () => {
+      const more = shown < items.length
+        ? `<div style="text-align:center;margin:10px 0;"><button type="button" class="subtle btn-sev-more">Show more (${items.length - shown} remaining of ${items.length})</button></div>`
+        : "";
+      bodyEl.innerHTML = items.slice(0, shown).map(renderGroupCard).join("") + more;
+      const btn = bodyEl.querySelector(".btn-sev-more");
+      if (btn) {
+        btn.addEventListener("click", () => {
+          shown = Math.min(items.length, shown + CAP);
+          draw();
+        });
+      }
+    };
+    draw();
+  };
+
+  container.querySelectorAll("details.severity-drawer").forEach((det) => {
+    const k = det.getAttribute("data-sev-key");
+    const grp = byKey.get(k);
+    const bodyEl = det.querySelector(`[data-sev-body="${k}"]`);
+    if (!grp || !bodyEl) return;
+    let loaded = false;
+    const ensure = () => {
+      if (!loaded) {
+        loaded = true;
+        renderBucket(bodyEl, grp.items);
+      }
+    };
+    if (grp.open) ensure();
+    det.addEventListener("toggle", () => {
+      if (det.open) ensure();
+    });
+  });
 }
 
 export function renderMatrixTable(container, results, filterStatus = "ALL") {
