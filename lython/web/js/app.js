@@ -9,10 +9,10 @@ import {
   runAudit as runRemoteAudit,
   runAuditWithProgress,
   verifyCkCapsule as verifyRemoteCk,
-} from "./api_client.js?v=20261230v761";
+} from "./api_client.js?v=20261230v762hf";
 import { DEMO_DRAFT_NAME, DEMO_DRAFT_TEXT, DEMO_REGULATION_NAME, DEMO_REGULATION_TEXT } from "./demo_data.js?v=20261222v06";
-import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261230v761";
-import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261230v761";
+import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261230v762hf";
+import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261230v762hf";
 import {
   build5ColMappingRows,
   buildProvisoExceptionMap,
@@ -27,12 +27,31 @@ import {
 
 const draftFileEl = document.getElementById("draft-file");
 const regFileEl = document.getElementById("reg-file");
+const draftParseEl = document.getElementById("draft-parse-indicator");
+const regParseEl = document.getElementById("reg-parse-indicator");
 const draftDictateBtn = document.getElementById("draft-dictate");
 const regDictateBtn = document.getElementById("reg-dictate");
 const draftStatusEl = document.getElementById("draft-status");
 const regStatusEl = document.getElementById("reg-status");
 const draftTextEl = document.getElementById("draft-text");
 const regTextEl = document.getElementById("reg-text");
+
+function setParseIndicator(el, mode, label = "") {
+  if (!el) return;
+  el.classList.remove("is-parsed", "is-error");
+  if (mode === "parsing") {
+    el.innerHTML = `<span class="parse-spinner" aria-hidden="true"></span><span>${escHtmlLocal(label || "Parsing...")}</span>`;
+  } else if (mode === "parsed") {
+    el.classList.add("is-parsed");
+    el.innerHTML = `<span class="parse-tick" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,8.5 6.5,12 13,4.5"/></svg></span><span>${escHtmlLocal(label || "Parsed")}</span>`;
+  } else if (mode === "error") {
+    el.classList.add("is-error");
+    const shortMsg = String(label || "Failed").slice(0, 48);
+    el.innerHTML = `<span class="parse-err-dot" aria-hidden="true">!</span><span>${escHtmlLocal(shortMsg)}</span>`;
+  } else {
+    el.innerHTML = "";
+  }
+}
 
 // v7.0: Temporary Circular URL Fetcher (RAM-only) + Live Typing Hint
 const regUrlInput = document.getElementById("reg-url-input");
@@ -326,12 +345,14 @@ function renderDisclosureAndQuestions(audit) {
 }
 
 function showError(msg) {
+  if (!errorBanner) return;
   errorBanner.textContent = msg;
   errorBanner.classList.remove("hidden");
   errorBanner.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function clearError() {
+  if (!errorBanner) return;
   errorBanner.textContent = "";
   errorBanner.classList.add("hidden");
 }
@@ -348,17 +369,21 @@ function downloadBlob(filename, content, mimeType) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function handleFileUpload(inputEl, textEl, statusEl, targetKey) {
-  const file = inputEl.files?.[0];
+async function handleFileUpload(inputEl, textEl, statusEl, parseEl, targetKey) {
+  const file = inputEl && inputEl.files?.[0];
   if (!file) return;
   clearError();
-  statusEl.classList.remove("error");
-  statusEl.textContent = `Extracting ${file.name}...`;
+  if (statusEl) {
+    statusEl.classList.remove("error");
+    statusEl.textContent = `Extracting ${file.name}...`;
+  }
+  setParseIndicator(parseEl, "parsing", "Parsing...");
   showProgress(0, `Reading ${targetKey === "reg" ? "governing document" : "draft"}: ${file.name}`, "Extracting text in browser RAM...", true, 0);
   try {
     const ingested = await ingestUploadedFile(file, targetKey === "reg" ? "REGULATION" : "DRAFT");
     hideProgress();
-    textEl.value = ingested.text;
+    if (textEl) textEl.value = ingested.text;
+    const pageCount = Array.isArray(ingested.per_page) ? ingested.per_page.length : 0;
     if (targetKey === "reg") {
       state.regName = ingested.name;
       state.regSegmented = { units: ingested.units, filteredUnits: ingested.filteredUnits || [] };
@@ -370,23 +395,30 @@ async function handleFileUpload(inputEl, textEl, statusEl, targetKey) {
       state.draftSegmented = { units: ingested.units, filteredUnits: ingested.filteredUnits || [] };
       state.draftPerPage = Array.isArray(ingested.per_page) ? ingested.per_page : null;
     }
+    setParseIndicator(parseEl, "parsed", pageCount > 1 ? `Parsed · ${pageCount} pp` : "Parsed");
     const skipped = (ingested.filteredUnits || []).length;
     const warnSuffix = (ingested.warnings && ingested.warnings.length) ? ` — Note: ${ingested.warnings.join("; ")}` : "";
-    if (ingested.isCassette) {
-      statusEl.textContent = `Cassette loaded: ${ingested.name} (${ingested.units.length} statutory sentences, ${(ingested.cassette.atoms || []).length} compiled atoms — zero re-parse)`;
-    } else {
-      statusEl.textContent = `Loaded ${ingested.name} (${ingested.units.length} complete sentences; ${skipped} lines in Cleaning Log)${warnSuffix}`;
+    if (statusEl) {
+      if (ingested.isCassette) {
+        statusEl.textContent = `Cassette loaded: ${ingested.name} (${ingested.units.length} statutory sentences, ${(ingested.cassette.atoms || []).length} compiled atoms — zero re-parse)`;
+      } else {
+        statusEl.textContent = `Loaded ${ingested.name} (${ingested.units.length} complete sentences; ${skipped} lines in Cleaning Log)${warnSuffix}`;
+      }
     }
   } catch (err) {
     hideProgress();
-    statusEl.classList.add("error");
-    statusEl.textContent = err.message || String(err);
-    showError(err.message || String(err));
+    const errMsg = err.message || String(err);
+    setParseIndicator(parseEl, "error", "Parse error");
+    if (statusEl) {
+      statusEl.classList.add("error");
+      statusEl.textContent = errMsg;
+    }
+    showError(errMsg);
   }
 }
 
-regFileEl.addEventListener("change", () => handleFileUpload(regFileEl, regTextEl, regStatusEl, "reg"));
-draftFileEl.addEventListener("change", () => handleFileUpload(draftFileEl, draftTextEl, draftStatusEl, "draft"));
+if (regFileEl) regFileEl.addEventListener("change", () => handleFileUpload(regFileEl, regTextEl, regStatusEl, regParseEl, "reg"));
+if (draftFileEl) draftFileEl.addEventListener("change", () => handleFileUpload(draftFileEl, draftTextEl, draftStatusEl, draftParseEl, "draft"));
 
 if (regUrlFetchBtn && regUrlInput) {
   regUrlFetchBtn.addEventListener("click", async () => {
@@ -396,21 +428,28 @@ if (regUrlFetchBtn && regUrlInput) {
       return;
     }
     clearError();
-    regStatusEl.classList.remove("error");
-    regStatusEl.textContent = "Fetching circular temporarily into browser RAM...";
+    if (regStatusEl) {
+      regStatusEl.classList.remove("error");
+      regStatusEl.textContent = "Fetching circular temporarily into browser RAM...";
+    }
+    setParseIndicator(regParseEl, "parsing", "Parsing...");
     regUrlFetchBtn.disabled = true;
     try {
       const fetched = await fetchCircularFromUrl(rawUrl, CORS_PROXY_URL);
-      regTextEl.value = fetched.text;
+      if (regTextEl) regTextEl.value = fetched.text;
       state.regName = fetched.name;
       state.regSegmented = { units: fetched.units, filteredUnits: fetched.filteredUnits || [] };
       state.regCassette = null;
       state.compiledRegCache = null;
+      setParseIndicator(regParseEl, "parsed", "Parsed");
       const warnSuffix = fetched.warnings && fetched.warnings.length ? ` — ${fetched.warnings.join("; ")}` : "";
-      regStatusEl.textContent = `RAM Circular Loaded: ${fetched.name} (${fetched.units.length} complete sentences)${warnSuffix}`;
+      if (regStatusEl) regStatusEl.textContent = `RAM Circular Loaded: ${fetched.name} (${fetched.units.length} complete sentences)${warnSuffix}`;
     } catch (err) {
-      regStatusEl.classList.add("error");
-      regStatusEl.textContent = err.message || String(err);
+      setParseIndicator(regParseEl, "error", "Fetch error");
+      if (regStatusEl) {
+        regStatusEl.classList.add("error");
+        regStatusEl.textContent = err.message || String(err);
+      }
       showError(err.message || String(err));
     } finally {
       regUrlFetchBtn.disabled = false;
@@ -418,15 +457,19 @@ if (regUrlFetchBtn && regUrlInput) {
   });
 }
 
-regTextEl.addEventListener("input", () => {
-  state.regSegmented = null;
-  state.regCassette = null;
-  state.compiledRegCache = null;
-});
+if (regTextEl) {
+  regTextEl.addEventListener("input", () => {
+    state.regSegmented = null;
+    state.regCassette = null;
+    state.compiledRegCache = null;
+    if (!regTextEl.value.trim()) setParseIndicator(regParseEl, "idle");
+  });
+}
 
 let liveDebounceTimer = null;
-draftTextEl.addEventListener("input", () => {
+if (draftTextEl) draftTextEl.addEventListener("input", () => {
   state.draftSegmented = null;
+  if (!draftTextEl.value.trim()) setParseIndicator(draftParseEl, "idle");
   if (!liveCheckBadge) return;
   clearTimeout(liveDebounceTimer);
   liveDebounceTimer = setTimeout(async () => {
@@ -525,11 +568,12 @@ if (stackFileEl && stackTierEl && stackClearBtn && stackStatusEl) {
       }
       stackedLayers.push({ tier: stackTierEl.value, name: file.name, ck, rawText });
       const stacked = stackCassettesByPrecedence(stackedLayers);
-      regTextEl.value = stacked.text;
+      if (regTextEl) regTextEl.value = stacked.text;
       state.regName = stacked.name;
       state.regSegmented = null;
       state.regCassette = null;
       state.compiledRegCache = null;
+      setParseIndicator(regParseEl, "parsed", `Parsed · ${stacked.layerCount} stacked`);
       stackStatusEl.textContent = `Stacked ${stacked.layerCount} layer(s) by precedence: ${stacked.labels.join(" > ")}`;
       stackStatusEl.classList.remove("hidden");
       stackClearBtn.textContent = `Clear Stack (${stacked.layerCount})`;
@@ -760,11 +804,11 @@ async function executeAudit() {
     renderLedgerView(ledgerPanel, audit.ledger, Boolean(audit.ledger_verified));
     renderDisclosureAndQuestions(audit);
 
-    resultsSection.classList.remove("hidden");
+    if (resultsSection) resultsSection.classList.remove("hidden");
     [dlWordBtn, dl5ColCsvBtn, dlCsvBtn, dlRegCkBtn, dlDraftCkBtn, dlLedgerBtn, printBtn].forEach((b) => {
       if (b) b.disabled = false;
     });
-    resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (resultsSection) resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
     hideProgress();
     renderEngineStatus(getActiveEngine());
@@ -783,7 +827,7 @@ async function executeAudit() {
   }
 }
 
-loadDemoBtn.addEventListener("click", () => {
+if (loadDemoBtn) loadDemoBtn.addEventListener("click", () => {
   clearError();
   state.regName = DEMO_REGULATION_NAME;
   state.draftName = DEMO_DRAFT_NAME;
@@ -791,27 +835,35 @@ loadDemoBtn.addEventListener("click", () => {
   state.draftSegmented = null;
   state.regCassette = null;
   state.compiledRegCache = null;
-  regTextEl.value = DEMO_REGULATION_TEXT;
-  draftTextEl.value = DEMO_DRAFT_TEXT;
-  regStatusEl.textContent = `Demo loaded: ${DEMO_REGULATION_NAME}`;
-  draftStatusEl.textContent = `Demo loaded: ${DEMO_DRAFT_NAME}`;
+  if (regTextEl) regTextEl.value = DEMO_REGULATION_TEXT;
+  if (draftTextEl) draftTextEl.value = DEMO_DRAFT_TEXT;
+  if (regStatusEl) regStatusEl.textContent = `Demo loaded: ${DEMO_REGULATION_NAME}`;
+  if (draftStatusEl) draftStatusEl.textContent = `Demo loaded: ${DEMO_DRAFT_NAME}`;
+  setParseIndicator(regParseEl, "parsed", "Parsed");
+  setParseIndicator(draftParseEl, "parsed", "Parsed");
   executeAudit();
 });
 
-runAuditBtn.addEventListener("click", executeAudit);
+if (runAuditBtn) runAuditBtn.addEventListener("click", executeAudit);
 
-clearBtn.addEventListener("click", () => {
+if (clearBtn) clearBtn.addEventListener("click", () => {
   clearError();
   stopActiveDictation();
-  regFileEl.value = "";
-  draftFileEl.value = "";
+  if (regFileEl) regFileEl.value = "";
+  if (draftFileEl) draftFileEl.value = "";
   if (regUrlInput) regUrlInput.value = "";
-  regTextEl.value = "";
-  draftTextEl.value = "";
-  regStatusEl.classList.remove("error");
-  draftStatusEl.classList.remove("error");
-  regStatusEl.textContent = "";
-  draftStatusEl.textContent = "";
+  if (regTextEl) regTextEl.value = "";
+  if (draftTextEl) draftTextEl.value = "";
+  if (regStatusEl) {
+    regStatusEl.classList.remove("error");
+    regStatusEl.textContent = "";
+  }
+  if (draftStatusEl) {
+    draftStatusEl.classList.remove("error");
+    draftStatusEl.textContent = "";
+  }
+  setParseIndicator(regParseEl, "idle");
+  setParseIndicator(draftParseEl, "idle");
   if (liveCheckBadge) liveCheckBadge.classList.add("hidden");
   state.regName = "regulation.txt";
   state.draftName = "draft.txt";
@@ -828,7 +880,7 @@ clearBtn.addEventListener("click", () => {
   if (v62MetaStrip) v62MetaStrip.classList.add("hidden");
   if (discoverBox) discoverBox.classList.add("hidden");
   hideProgress();
-  resultsSection.classList.add("hidden");
+  if (resultsSection) resultsSection.classList.add("hidden");
 });
 
 // Accessible Speech-to-Text Dictation (Web Speech API, zero external deps)
@@ -935,7 +987,8 @@ function activateTab(btn) {
     b.tabIndex = active ? 0 : -1;
   });
   document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
-  document.getElementById(btn.dataset.target).classList.add("active");
+  const targetPanel = btn && btn.dataset && btn.dataset.target ? document.getElementById(btn.dataset.target) : null;
+  if (targetPanel) targetPanel.classList.add("active");
 }
 tabBtns.forEach((btn, idx) => {
   btn.addEventListener("click", () => activateTab(btn));
@@ -1021,19 +1074,19 @@ if (dl5ColCsvBtn) {
     downloadBlob("lython_5col_mapping.csv", render5ColCsv(state.lastAudit.draft.units, state.lastAudit.results), "text/csv;charset=utf-8");
   });
 }
-dlCsvBtn.addEventListener("click", () => {
+if (dlCsvBtn) dlCsvBtn.addEventListener("click", () => {
   if (!state.lastAudit) return;
   downloadBlob("lython_20col_report.csv", render20ColCsv(state.lastAudit.results), "text/csv;charset=utf-8");
 });
-dlRegCkBtn.addEventListener("click", () => {
+if (dlRegCkBtn) dlRegCkBtn.addEventListener("click", () => {
   if (!state.lastAudit) return;
   downloadBlob("regulation.ck", JSON.stringify(state.lastAudit.regulation.ck, null, 2) + "\n", "application/json");
 });
-dlDraftCkBtn.addEventListener("click", () => {
+if (dlDraftCkBtn) dlDraftCkBtn.addEventListener("click", () => {
   if (!state.lastAudit) return;
   downloadBlob("draft.ck", JSON.stringify(state.lastAudit.draft.ck, null, 2) + "\n", "application/json");
 });
-dlLedgerBtn.addEventListener("click", () => {
+if (dlLedgerBtn) dlLedgerBtn.addEventListener("click", () => {
   if (!state.lastAudit) return;
   downloadBlob("audit_ledger.json", JSON.stringify(state.lastAudit.ledger, null, 2) + "\n", "application/json");
 });

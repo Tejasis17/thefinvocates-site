@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="web/css/styles.css?v=20261230v762" />
+  <link rel="stylesheet" href="web/css/styles.css?v=20261230v762hf" />
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -101,7 +101,7 @@
       <div>
         <h1>Lython &mdash; Compliance Redliner</h1>
         <p class="lede">
-          Deterministic, zero-LLM compliance redlining for policies, SOPs, and regulatory circulars.
+          Deterministic, zero-LLM compliance redlining for draft documents against authoritative texts &mdash; because AI guesses and hallucinates, while Lython proves every conflict by exact rule.
         </p>
       </div>
     </div>
@@ -141,6 +141,7 @@
         </div>
         <div class="file-row">
           <input id="draft-file" type="file" accept=".txt,.md,.docx,.pdf" aria-label="Upload Draft Document" />
+          <span id="draft-parse-indicator" class="parse-status" aria-live="polite"></span>
           <button id="draft-dictate" class="subtle dictate-btn" type="button" aria-pressed="false" hidden>Dictate</button>
         </div>
         <div id="draft-status" class="file-status" aria-live="polite"></div>
@@ -155,6 +156,7 @@
         </div>
         <div class="file-row">
           <input id="reg-file" type="file" accept=".pdf,.txt,.md,.ck" aria-label="Upload Regulatory Statute PDF, TXT, or .ck Cassette" />
+          <span id="reg-parse-indicator" class="parse-status" aria-live="polite"></span>
           <button id="reg-dictate" class="subtle dictate-btn" type="button" aria-pressed="false" hidden>Dictate</button>
         </div>
         <div id="reg-status" class="file-status" aria-live="polite"></div>
@@ -339,7 +341,7 @@
 
   <footer class="site-footer site-footer-minimal">
     <div class="footer-inner">
-      <p class="footer-scope-line">Deterministic text verification for legal review &mdash; not legal advice or compliance certification.</p>
+      <p class="footer-scope-line">Deterministic text verification for legal review, not legal advice or compliance certification.</p>
       <div class="footer-links">
         <span>&copy; 2026 Chakradhar Premraj Kale / The Finvocates</span>
         <a href="https://thefinvocates.com/">thefinvocates.com</a>
@@ -356,6 +358,6 @@
       }
     });
   </script>
-  <script type="module" src="web/js/app.js?v=20261230v762"></script>
+  <script type="module" src="web/js/app.js?v=20261230v762hf"></script>
 </body>
 </html>
