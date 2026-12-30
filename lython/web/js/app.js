@@ -9,9 +9,9 @@ import {
   runAudit as runRemoteAudit,
   runAuditWithProgress,
   verifyCkCapsule as verifyRemoteCk,
-} from "./api_client.js?v=20261229v740";
+} from "./api_client.js?v=20261230v750";
 import { DEMO_DRAFT_NAME, DEMO_DRAFT_TEXT, DEMO_REGULATION_NAME, DEMO_REGULATION_TEXT } from "./demo_data.js?v=20261222v06";
-import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261229v740";
+import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261230v750";
 import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261229v711";
 import {
   build5ColMappingRows,
