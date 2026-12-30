@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="web/css/styles.css?v=20261230v761" />
+  <link rel="stylesheet" href="web/css/styles.css?v=20261230v762" />
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -96,108 +96,101 @@
   </div>
 </header>
 
-  <section class="hero">
+  <section class="hero hero-minimal">
     <div class="hero-inner">
       <div>
-        <h1>Lython &mdash; Deterministic Draft Redliner</h1>
+        <h1>Lython &mdash; Compliance Redliner</h1>
         <p class="lede">
-          Deterministic regulatory-to-draft compiler with Two-Bit Trinary Venn-Sac logic, Hierarchical Bullet Sequestration, Clause-Citation Pinning, and reusable <code>.ck</code> cassettes.
+          Deterministic, zero-LLM compliance redlining for policies, SOPs, and regulatory circulars.
         </p>
       </div>
     </div>
   </section>
 
-  <main id="main" class="container">
-    <section class="card desktop-banner" aria-label="How Lython Works and Desktop Download" style="margin-bottom:20px;">
-      <div class="desktop-banner-grid">
-        <div>
-          <p class="eyebrow" style="margin:0 0 8px;">HOW IT WORKS &amp; PRIVACY ARCHITECTURE</p>
-          <p style="margin:0;font-size:0.95rem;">
-            Upload, paste, fetch a circular URL, discover official regulator PDFs, or stack multiple <code>.ck</code> cassettes by precedence (Act &gt; Rules &gt; Master Direction &gt; Circular). <strong>Web Mode (Default):</strong> Documents are sent over HTTPS to The Finvocates&rsquo; private RAM-only verification API (zero disk writes, zero database storage, zero content logging, zero LLMs). <strong>Offline Desktop Mode (<code>lython.exe</code>):</strong> Runs 100% locally on your Windows PC (<code>127.0.0.1:8765</code>) with zero network calls &mdash; documents never leave your machine. It maps text for human legal review &mdash; not legal advice or compliance certification.
-          </p>
-        </div>
-        <div class="desktop-download-box">
-          <p class="eyebrow" style="margin:0 0 6px;">STANDALONE DESKTOP CONSOLE</p>
-          <a id="btn-download-exe" class="primary btn-download-exe" href="https://github.com/Tejasis17/thefinvocates-site/releases/latest/download/lython.exe" download="lython.exe">Download Lython Desktop (.exe)</a>
-          <p class="hint" style="margin:6px 0 0;font-size:0.76rem;">
-            Windows 10/11 (x64) &middot; Offline pure-Python D0 engine &middot; Direct regulator URL-to-RAM fetch (zero CORS) &middot; Reusable <code>.ck</code> cassettes.
-          </p>
-          <p id="exe-sha256-slot" class="mono" style="margin:4px 0 0;font-size:0.72rem;color:var(--muted,#666);">SHA-256: <span id="exe-sha256-value">e01b46a5681c49a08e15e5f2efa61b3fe5cf2ed1502fb00470215790cac1a730</span> (147.6 MB · v7.6.1 · latest-desktop)</p>
-        </div>
+  <main id="main" class="container container-minimal">
+    <div id="engine-status-bar" class="engine-status-bar engine-slim-bar" role="status" aria-live="polite">
+      <div class="engine-slim-left">
+        <span id="engine-status-pill" class="engine-slim-text">Zero-LLM &middot; RAM-Only Processing &middot; Zero Data Retention</span>
+        <span id="engine-version-badge" class="engine-version-badge">v7.6.1</span>
       </div>
-    </section>
-
-    <div id="engine-status-bar" class="engine-status-bar" role="status" aria-live="polite">
-      <span id="engine-status-pill" class="engine-pill">ENGINE: PROBING...</span>
-      <span id="engine-version-badge" class="engine-version-badge" hidden></span>
-      <span id="engine-status-note" class="engine-note">Checking local offline console (127.0.0.1:8765) and private verification API...</span>
-      <a id="engine-status-dl" class="engine-dl-link" href="https://github.com/Tejasis17/thefinvocates-site/releases/latest/download/lython.exe" download="lython.exe">Download lython.exe</a>
+      <div class="engine-slim-right">
+        <a id="engine-status-dl" class="engine-dl-link" href="https://github.com/Tejasis17/thefinvocates-site/releases/latest/download/lython.exe" download="lython.exe">Download Desktop (.exe)</a>
+        <details class="sha-details">
+          <summary>Verify SHA-256</summary>
+          <div class="sha-popover">
+            <div class="sha-line mono" id="exe-sha256-slot">SHA-256: <span id="exe-sha256-value">e01b46a5681c49a08e15e5f2efa61b3fe5cf2ed1502fb00470215790cac1a730</span> (147.6 MB &middot; v7.6.1)</div>
+            <p class="sha-note"><strong>Privacy:</strong> Web Mode runs in ephemeral RAM with zero disk writes, zero databases, and zero LLM calls. <strong>Offline Desktop:</strong> <code>lython.exe</code> runs locally on Windows 10/11 (x64) with zero network calls.</p>
+            <div id="engine-status-note" class="sha-status"></div>
+          </div>
+        </details>
+      </div>
     </div>
 
     <div class="workspace-tabs" role="tablist" aria-label="Lython Workspace Mode">
-      <button id="ws-tab-audit" class="ws-tab-btn active" type="button" role="tab" aria-selected="true" aria-controls="ws-panel-audit">Compliance Redline Audit</button>
-      <button id="ws-tab-ck" class="ws-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="ws-panel-ck">Generate &amp; Verify .ck</button>
+      <button id="ws-tab-audit" class="ws-tab-btn active" type="button" role="tab" aria-selected="true" aria-controls="ws-panel-audit">Redline Audit</button>
+      <button id="ws-tab-ck" class="ws-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="ws-panel-ck">.ck Capsules</button>
     </div>
 
     <div id="ws-panel-audit" class="ws-panel active" role="tabpanel" aria-labelledby="ws-tab-audit">
 
-    <section class="intake-grid" aria-label="Document Intake">
-      <div class="intake-panel">
-        <p class="eyebrow" style="margin:0;">INPUT 01</p>
-        <h2>Your Draft Document</h2>
-        <p class="hint">Accepted: <code>.txt</code>, <code>.docx</code>, <code>.pdf</code>, paste text, or dictate aloud.</p>
+    <section class="intake-grid intake-grid-minimal" aria-label="Document Intake">
+      <div class="intake-panel intake-card-minimal">
+        <div class="intake-card-head">
+          <h2>1. Your Draft</h2>
+          <span class="intake-format-hint">PDF, DOCX, or TXT</span>
+        </div>
         <div class="file-row">
           <input id="draft-file" type="file" accept=".txt,.md,.docx,.pdf" aria-label="Upload Draft Document" />
-          <button id="draft-dictate" class="subtle dictate-btn" type="button" aria-pressed="false" aria-label="Dictate Draft Document using Speech-to-Text">Dictate</button>
+          <button id="draft-dictate" class="subtle dictate-btn" type="button" aria-pressed="false" hidden>Dictate</button>
         </div>
-        <p class="hint" style="font-size:0.75rem;margin:0;">Optional dictation uses your browser&rsquo;s speech service. Type or upload local files for confidential drafts.</p>
-        <div id="draft-status" class="file-status" aria-live="polite">Awaiting TXT / DOCX / PDF upload, paste, or voice dictation</div>
+        <div id="draft-status" class="file-status" aria-live="polite"></div>
         <div id="live-check-badge" class="live-check-badge hidden" aria-live="polite"></div>
-        <textarea id="draft-text" placeholder="Type, paste, upload, or dictate your policy, SOP, contract, or regulatory response..."></textarea>
-        <p class="hint" style="font-size:0.78rem;">Tip: Cite clauses directly (e.g., <em>"Under Clause 1.1..."</em>) to hard-pin the exact statutory text.</p>
+        <textarea id="draft-text" placeholder="Upload or paste your policy, SOP, or contract draft..."></textarea>
       </div>
 
-      <div class="intake-panel">
-        <p class="eyebrow" style="margin:0;">INPUT 02</p>
-        <h2>Statute, Circular URL, or .ck Cassette</h2>
-        <p class="hint">Accepted: <code>.pdf</code>, <code>.txt</code>, pre-compiled <code>.ck</code> cassette, live circular URL, or paste.</p>
+      <div class="intake-panel intake-card-minimal">
+        <div class="intake-card-head">
+          <h2>2. Governing Circular</h2>
+          <span class="intake-format-hint">PDF, TXT, or .ck</span>
+        </div>
         <div class="file-row">
           <input id="reg-file" type="file" accept=".pdf,.txt,.md,.ck" aria-label="Upload Regulatory Statute PDF, TXT, or .ck Cassette" />
-          <button id="reg-dictate" class="subtle dictate-btn" type="button" aria-pressed="false" aria-label="Dictate Regulatory Document using Speech-to-Text">Dictate</button>
+          <button id="reg-dictate" class="subtle dictate-btn" type="button" aria-pressed="false" hidden>Dictate</button>
         </div>
-        <p class="hint" style="font-size:0.75rem;margin:0;">Optional dictation uses your browser&rsquo;s speech service. Type or upload local files for confidential texts.</p>
-        <div class="url-fetch-row">
-          <input id="reg-url-input" type="url" placeholder="Or paste official circular PDF/TXT URL (temporary RAM fetch, never saved to Git)..." aria-label="Regulatory Circular URL" />
-          <button id="reg-url-fetch" class="subtle" type="button">Fetch URL</button>
-          <button id="btn-discover" class="subtle" type="button">Discover Official PDFs</button>
-        </div>
-        <div id="discover-box" class="discover-box hidden" aria-live="polite"></div>
-        <div class="stack-row">
-          <label for="stack-tier" class="hint" style="margin:0;font-size:0.78rem;">Stack <code>.ck</code> by precedence:</label>
-          <select id="stack-tier" aria-label="Precedence tier for stacked cassette">
-            <option value="ACT">ACT (Rank 1)</option>
-            <option value="RULES">RULES (Rank 2)</option>
-            <option value="MASTER_DIRECTION" selected>MASTER DIRECTION (Rank 3)</option>
-            <option value="CIRCULAR">CIRCULAR (Rank 4)</option>
-            <option value="INTERNAL_POLICY">INTERNAL POLICY (Rank 5)</option>
-          </select>
-          <input id="stack-file" type="file" accept=".ck,.json,.txt" aria-label="Add cassette layer to stack" />
-          <button id="btn-stack-clear" class="subtle" type="button" hidden>Clear Stack (0)</button>
-        </div>
-        <div id="stack-status" class="hint hidden" style="margin:0;font-size:0.75rem;"></div>
-        <div id="reg-status" class="file-status" aria-live="polite">Awaiting PDF / TXT / .CK upload, circular URL, paste, or voice dictation</div>
-        <textarea id="reg-text" placeholder="Type, paste, upload a PDF/TXT/.ck cassette, or fetch an official RBI/SEBI circular URL..."></textarea>
+        <div id="reg-status" class="file-status" aria-live="polite"></div>
+        <textarea id="reg-text" placeholder="Upload or paste the governing circular, direction, or .ck cassette..."></textarea>
+        <details class="advanced-sources">
+          <summary>+ Advanced Sources (Circular URL &middot; Official PDFs &middot; Stack .ck)</summary>
+          <div class="advanced-sources-body">
+            <div class="url-fetch-row">
+              <input id="reg-url-input" type="url" placeholder="Paste official circular PDF/TXT URL (temporary RAM fetch)..." aria-label="Regulatory Circular URL" />
+              <button id="reg-url-fetch" class="subtle" type="button">Fetch URL</button>
+              <button id="btn-discover" class="subtle" type="button">Discover Official PDFs</button>
+            </div>
+            <div id="discover-box" class="discover-box hidden" aria-live="polite"></div>
+            <div class="stack-row">
+              <label for="stack-tier" class="hint" style="margin:0;font-size:0.78rem;">Stack <code>.ck</code> by precedence:</label>
+              <select id="stack-tier" aria-label="Precedence tier for stacked cassette">
+                <option value="ACT">ACT (Rank 1)</option>
+                <option value="RULES">RULES (Rank 2)</option>
+                <option value="MASTER_DIRECTION" selected>MASTER DIRECTION (Rank 3)</option>
+                <option value="CIRCULAR">CIRCULAR (Rank 4)</option>
+                <option value="INTERNAL_POLICY">INTERNAL POLICY (Rank 5)</option>
+              </select>
+              <input id="stack-file" type="file" accept=".ck,.json,.txt" aria-label="Add cassette layer to stack" />
+              <button id="btn-stack-clear" class="subtle" type="button" hidden>Clear Stack (0)</button>
+            </div>
+            <div id="stack-status" class="hint hidden" style="margin:0;font-size:0.75rem;"></div>
+          </div>
+        </details>
       </div>
     </section>
 
-    <div class="actions-bar">
+    <div class="actions-bar actions-bar-minimal">
       <div class="btn-group">
-        <button id="btn-run" class="primary" type="button">Run Deterministic Audit &amp; Redline</button>
-        <button id="btn-demo" type="button">Load RBI KYC Demo</button>
-        <button id="btn-clear" class="subtle" type="button">Clear</button>
-      </div>
-      <div class="btn-group">
-        <span class="hint" style="margin:0;font-size:0.8rem;">Zero-LLM deterministic verification &middot; Web Mode: RAM-only API &middot; Desktop Mode: 100% offline (<code>127.0.0.1:8765</code>)</span>
+        <button id="btn-run" class="primary" type="button">Run Audit</button>
+        <button id="btn-demo" class="outline-btn" type="button">Try RBI Demo</button>
+        <button id="btn-clear" class="text-btn" type="button">Clear</button>
       </div>
     </div>
 
@@ -344,14 +337,9 @@
     </div>
   </main>
 
-  <footer class="site-footer">
+  <footer class="site-footer site-footer-minimal">
     <div class="footer-inner">
-      <div>
-        <strong>Scope &amp; Non-Negotiable Limitations:</strong>
-        Lython is a deterministic regulatory-to-draft mapping compiler, not legal advice or operational compliance certification.
-        A <code>MATCHED</code> verdict establishes textual correspondence in compiled IR, not operational execution;
-        <code>GAP</code> and <code>PARTIAL</code> verdicts flag drafting risks for human legal and compliance review.
-      </div>
+      <p class="footer-scope-line">Deterministic text verification for legal review &mdash; not legal advice or compliance certification.</p>
       <div class="footer-links">
         <span>&copy; 2026 Chakradhar Premraj Kale / The Finvocates</span>
         <a href="https://thefinvocates.com/">thefinvocates.com</a>
@@ -368,6 +356,6 @@
       }
     });
   </script>
-  <script type="module" src="web/js/app.js?v=20261230v761"></script>
+  <script type="module" src="web/js/app.js?v=20261230v762"></script>
 </body>
 </html>

@@ -134,29 +134,24 @@ const state = {
 };
 
 function renderEngineStatus(engine, customNote = "") {
-  if (!engineStatusPill || !engineStatusNote) return;
+  if (!engineStatusPill) return;
   const verBadge = document.getElementById("engine-version-badge");
   const ver = (engine && engine.health && engine.health.version) || "";
-  const det = (engine && engine.health && engine.health.determinism_level) || "D0";
-  if (verBadge) {
-    if (ver) {
-      verBadge.textContent = `v${ver} · Determinism ${det}`;
-      verBadge.hidden = false;
-    } else {
-      verBadge.hidden = true;
-    }
+  if (verBadge && ver) {
+    verBadge.textContent = `v${ver}`;
+    verBadge.hidden = false;
   }
   if (engine.mode === "LOCAL") {
-    engineStatusPill.textContent = "ENGINE: LOCAL OFFLINE (127.0.0.1)";
-    engineStatusNote.textContent = customNote || "Connected to lython.exe on your PC — 100% private offline D0 verification + native .docx comments.";
+    engineStatusPill.textContent = "Zero-LLM · Local Offline · Zero Network Calls";
+    if (engineStatusNote) engineStatusNote.textContent = customNote || "Connected to offline desktop console.";
     if (engineStatusDl) engineStatusDl.hidden = true;
   } else if (engine.mode === "CLOUD") {
-    engineStatusPill.textContent = `ENGINE: PRIVATE API (RAM-ONLY · ${det})`;
-    engineStatusNote.textContent = customNote || "Connected to The Finvocates private verification API — zero disk writes, zero content logging.";
+    engineStatusPill.textContent = "Zero-LLM · RAM-Only Processing · Zero Data Retention";
+    if (engineStatusNote) engineStatusNote.textContent = customNote || "Connected to private RAM-only API.";
     if (engineStatusDl) engineStatusDl.hidden = false;
   } else {
-    engineStatusPill.textContent = "ENGINE: DISCONNECTED";
-    engineStatusNote.textContent = customNote || "Engine offline — launch lython.exe locally for offline audits, or wait for the private verification API.";
+    engineStatusPill.textContent = "Zero-LLM · RAM-Only Processing · Zero Data Retention";
+    if (engineStatusNote) engineStatusNote.textContent = customNote || "API offline or waking — retry shortly or use Desktop (.exe).";
     if (engineStatusDl) engineStatusDl.hidden = false;
   }
 }
@@ -783,7 +778,7 @@ async function executeAudit() {
     if (cancelAuditBtn) cancelAuditBtn.classList.add("hidden");
     if (runAuditBtn) {
       runAuditBtn.disabled = false;
-      runAuditBtn.textContent = "Run Deterministic Audit & Redline";
+      runAuditBtn.textContent = "Run Audit";
     }
   }
 }
@@ -815,8 +810,8 @@ clearBtn.addEventListener("click", () => {
   draftTextEl.value = "";
   regStatusEl.classList.remove("error");
   draftStatusEl.classList.remove("error");
-  regStatusEl.textContent = "Awaiting PDF / TXT / .CK upload, circular URL, paste, or voice dictation";
-  draftStatusEl.textContent = "Awaiting TXT / DOCX / PDF upload, paste, or voice dictation";
+  regStatusEl.textContent = "";
+  draftStatusEl.textContent = "";
   if (liveCheckBadge) liveCheckBadge.classList.add("hidden");
   state.regName = "regulation.txt";
   state.draftName = "draft.txt";
