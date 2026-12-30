@@ -190,6 +190,13 @@ function renderFindingBlock(x) {
   const svoMeta = x.svo_match_score
     ? `<div>SVO Match: ${escapeHtml(x.svo_match_score)}</div>`
     : "";
+  const tripleProofHtml = Array.isArray(x.triple_diffs) && x.triple_diffs.length
+    ? `<div class="triple-proof"><strong>SVO Triple Proof:</strong>${x.triple_diffs.map((td) => {
+        const v = String(td.verdict || "");
+        const sym = v.startsWith("STRICTER") || v.startsWith("NUMERIC_STRICTER") ? "&#8596;" : "&ne;";
+        return `<div>${escapeHtml(td.reg_triple || "")} ${sym} ${escapeHtml(td.draft_triple || "")} [${escapeHtml(v)}]</div>`;
+      }).join("")}</div>`
+    : "";
 
   return `
     <div class="plain-finding">
@@ -205,6 +212,7 @@ function renderFindingBlock(x) {
         <div class="tech-trail-body mono">
           ${trinaryMeta}
           ${svoMeta}
+          ${tripleProofHtml}
           <div>Engine Finding: ${escapeHtml(x.match_explanation || "")}</div>
           <div>${isSelf ? "Rule" : "Statutory IR"}: ${escapeHtml(x.reg_atom)}</div>
           ${x.policy_atom ? `<div>Draft Claim: ${escapeHtml(x.policy_atom)}</div>` : ""}

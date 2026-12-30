@@ -11,7 +11,7 @@ import {
   verifyCkCapsule as verifyRemoteCk,
 } from "./api_client.js?v=20261230v762hf";
 import { DEMO_DRAFT_NAME, DEMO_DRAFT_TEXT, DEMO_REGULATION_NAME, DEMO_REGULATION_TEXT } from "./demo_data.js?v=20261222v06";
-import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261230cleanui";
+import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261230v800";
 import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261230v762hf";
 import {
   build5ColMappingRows,
