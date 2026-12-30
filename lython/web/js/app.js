@@ -12,7 +12,7 @@ import {
 } from "./api_client.js?v=20261230v762hf";
 import { DEMO_DRAFT_NAME, DEMO_DRAFT_TEXT, DEMO_REGULATION_NAME, DEMO_REGULATION_TEXT } from "./demo_data.js?v=20261222v06";
 import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261230v800";
-import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261230v762hf";
+import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261230v820";
 import {
   build5ColMappingRows,
   buildProvisoExceptionMap,
@@ -694,7 +694,7 @@ async function executeAudit() {
 
     const unitSubEl = document.getElementById("audit-unit-subheader");
     if (unitSubEl) {
-      unitSubEl.textContent = `Checked ${dcTotal} draft clauses (from ${svoTotal.toLocaleString()} SVO checks)`;
+      unitSubEl.textContent = `${dcTotal} draft clauses evaluated (${svoTotal.toLocaleString()} SVO checks verified)`;
     }
 
     const donutEl = document.getElementById("lython-compliance-donut");
@@ -729,7 +729,39 @@ async function executeAudit() {
       const bgRing = (dcTotal === 0)
         ? `<circle cx="130" cy="130" r="${r}" fill="none" stroke="#E5E5E3" stroke-width="32" />`
         : "";
-      donutEl.innerHTML = `<svg viewBox="0 0 260 260" width="260" height="260" role="img" aria-label="Draft verdict breakdown: ${dcAligned} of ${total} Aligned">${bgRing}${arcs}<circle cx="130" cy="130" r="70" fill="#FFFFFF" /><text x="130" y="125" text-anchor="middle" font-family="Lora, Georgia, serif" font-size="28" font-weight="700" fill="#171614">${dcAligned}/${total}</text><text x="130" y="149" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" fill="#615c55">Aligned</text></svg>`;
+      const draftSvg = `<svg viewBox="0 0 260 280" width="220" height="236" role="img" aria-label="Draft Accuracy: ${dcAligned} of ${total} Aligned">${bgRing}${arcs}<circle cx="130" cy="130" r="70" fill="#FFFFFF" /><text x="130" y="125" text-anchor="middle" font-family="Lora, Georgia, serif" font-size="28" font-weight="700" fill="#171614">${dcAligned}/${total}</text><text x="130" y="149" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" fill="#615c55">Aligned</text><text x="130" y="268" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="600" fill="#171614">Draft Accuracy</text></svg>`;
+
+      // v8.2.0 Part 5.2: Second side-by-side gauge — Circular Coverage
+      const alCirc = (covObj.accounting_ledger && covObj.accounting_ledger.circular) || null;
+      let covSvg = "";
+      if (alCirc) {
+        const cCov = Number(alCirc.covered_rules || 0);
+        const cBoard = Number(alCirc.board_policy_gaps || 0);
+        const cSop = Number(alCirc.operational_sop_gaps || 0);
+        const cTot = Math.max(1, cCov + cBoard + cSop);
+        const cSlices = [
+          { label: "Covered", val: cCov, color: "#1E7E34" },
+          { label: "Board / Policy Gaps", val: cBoard, color: "#9B1C1C" },
+          { label: "Operational / SOP Gaps", val: cSop, color: "#64748B" },
+        ];
+        let cOff = 0;
+        const cArcs = cSlices
+          .filter((sl) => sl.val > 0)
+          .map((sl) => {
+            const frac = sl.val / cTot;
+            const pct = (frac * 100).toFixed(1);
+            const dash = frac * circ;
+            const seg = `<circle class="donut-slice" cx="130" cy="130" r="${r}" fill="none" stroke="${sl.color}" stroke-width="32" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-cOff).toFixed(2)}" transform="rotate(-90 130 130)" style="cursor:pointer;" data-label="${escHtmlLocal(sl.label)}" data-count="${sl.val}" data-pct="${pct}" data-ids=""><title>${escHtmlLocal(`${sl.label}: ${sl.val} (${pct}%)`)}</title></circle>`;
+            cOff += dash;
+            return seg;
+          })
+          .join("");
+        const cBg = (cCov + cBoard + cSop === 0) ? `<circle cx="130" cy="130" r="${r}" fill="none" stroke="#E5E5E3" stroke-width="32" />` : "";
+        covSvg = `<svg viewBox="0 0 260 280" width="220" height="236" role="img" aria-label="Circular Coverage: ${cCov} of ${cTot} Covered">${cBg}${cArcs}<circle cx="130" cy="130" r="70" fill="#FFFFFF" /><text x="130" y="125" text-anchor="middle" font-family="Lora, Georgia, serif" font-size="28" font-weight="700" fill="#171614">${cCov}/${cTot}</text><text x="130" y="149" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" fill="#615c55">Covered</text><text x="130" y="268" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="600" fill="#171614">Circular Coverage</text></svg>`;
+      }
+      donutEl.innerHTML = covSvg
+        ? `<div class="dual-gauge-row" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:28px;">${draftSvg}${covSvg}</div>`
+        : draftSvg;
 
       if (tooltipEl) {
         donutEl.querySelectorAll(".donut-slice").forEach((el) => {
@@ -756,11 +788,20 @@ async function executeAudit() {
         const exclCount = eb
           ? Number(eb.headings || 0) + Number(eb.definitions || 0) + Number(eb.fragments || 0) + Number(eb.background_and_notes || 0)
           : cleaningCount;
-        legendEl.innerHTML = [
+        const alD = (covObj.accounting_ledger && covObj.accounting_ledger.draft) || null;
+        const alC = (covObj.accounting_ledger && covObj.accounting_ledger.circular) || null;
+        const advCnt = Number(covObj.drafting_advisories || 0);
+        const bits = [
           `<span><strong>In-Scope Circular Gaps:</strong> ${inScopeGaps}</span>`,
           `<span><strong>Internal / Draft-Only:</strong> ${iosCount}</span>`,
           `<span><strong>Excluded:</strong> ${exclCount}</span>`,
-        ].join(" &nbsp;&middot;&nbsp; ");
+        ];
+        if (advCnt > 0) bits.push(`<span><strong>Drafting Advisories:</strong> ${advCnt}</span>`);
+        let extraLedger = "";
+        if (alD && alC) {
+          extraLedger = `<div style="margin-top:6px;font-size:0.76rem;color:#615c55;">Draft: ${Number(alD.sentences_in_evaluated_clauses || 0)} eval + ${Number(alD.sentences_in_internal_clauses || 0)} internal + ${Number(alD.excluded_non_normative_sentences || 0)} excl = ${Number(alD.raw_sentences || 0)} &nbsp;&middot;&nbsp; Circular: ${Number(alC.covered_rules || 0)} covered + ${Number(alC.board_policy_gaps || 0)} board gaps + ${Number(alC.operational_sop_gaps || 0)} SOP gaps + ${Number(alC.excluded_circular_rules || 0)} excl = ${Number(alC.total_rules || 0)}</div>`;
+        }
+        legendEl.innerHTML = bits.join(" &nbsp;&middot;&nbsp; ") + extraLedger;
       }
 
       if (covStripEl) {

@@ -232,21 +232,25 @@ function maskDigitsTemplate(line) {
 
 function reconstructStructuredLines(items, pageHeight) {
   const valid = (items || [])
-    .map((it) => ({
-      str: String(it.str || "").trim(),
-      x: it.transform ? Number(it.transform[4]) : 0,
-      y: it.transform ? Number(it.transform[5]) : 0,
-      fontSize: it.transform ? Math.abs(Number(it.transform[0]) || Number(it.transform[3]) || 10) : 10,
-    }))
-    .filter((it) => it.str.length > 0);
+    .map((it) => {
+      const h = it.transform ? Math.hypot(Number(it.transform[0] || 0), Number(it.transform[1] || 0)) || 10 : 10;
+      return {
+        str: String(it.str || ""),
+        x: it.transform ? Number(it.transform[4]) : 0,
+        y: it.transform ? Number(it.transform[5]) : 0,
+        w: Number(it.width || 0),
+        h: h > 0 ? h : 10,
+      };
+    })
+    .filter((it) => it.str.trim().length > 0);
 
   if (!valid.length) return { lines: [], modalFontSize: 10 };
 
   // Compute modal body font size
   const fontHist = new Map();
   for (const it of valid) {
-    const bucket = Math.round(it.fontSize * 2) / 2;
-    fontHist.set(bucket, (fontHist.get(bucket) || 0) + it.str.length);
+    const bucket = Math.round(it.h * 2) / 2;
+    fontHist.set(bucket, (fontHist.get(bucket) || 0) + it.str.trim().length);
   }
   let modalFontSize = 10;
   let bestWeight = -1;
@@ -254,31 +258,69 @@ function reconstructStructuredLines(items, pageHeight) {
     if (w > bestWeight) { bestWeight = w; modalFontSize = sz; }
   }
 
-  // Sort top-to-bottom (y desc in PDF coordinates), left-to-right (x asc)
-  valid.sort((a, b) => (Math.abs(b.y - a.y) > 3.5 ? b.y - a.y : a.x - b.x));
+  // Cluster items into horizontal lines using |y_a - y_b| <= max(2.5, 0.35 * h)
+  valid.sort((a, b) => (Math.abs(b.y - a.y) > Math.max(2.5, 0.35 * Math.min(a.h, b.h)) ? b.y - a.y : a.x - b.x));
 
   const lines = [];
   let curLine = null;
   for (const it of valid) {
-    if (!curLine || Math.abs(it.y - curLine.y) > 3.5) {
+    const tol = Math.max(2.5, 0.35 * (curLine ? curLine.fontSize : it.h));
+    if (!curLine || Math.abs(it.y - curLine.y) > tol) {
       if (curLine) lines.push(curLine);
-      curLine = { y: it.y, x: it.x, fontSize: it.fontSize, parts: [it.str], pageHeight };
+      curLine = { y: it.y, x: it.x, fontSize: it.h, items: [it], pageHeight };
     } else {
-      curLine.parts.push(it.str);
-      curLine.fontSize = Math.max(curLine.fontSize, it.fontSize);
+      curLine.items.push(it);
+      curLine.fontSize = Math.max(curLine.fontSize, it.h);
     }
   }
   if (curLine) lines.push(curLine);
 
+  // Detect aligned multi-column grid lines (gutter dx > 1.8 * h across >= 3 lines)
+  let wideGapLineCount = 0;
+  for (const ln of lines) {
+    ln.items.sort((a, b) => a.x - b.x);
+    let hasWide = false;
+    for (let i = 1; i < ln.items.length; i++) {
+      const prev = ln.items[i - 1];
+      const next = ln.items[i];
+      const dx = next.x - (prev.x + prev.w);
+      if (dx > 2.2 * prev.h) { hasWide = true; break; }
+    }
+    if (hasWide) wideGapLineCount++;
+  }
+  const hasGridTable = wideGapLineCount >= 3;
+
+  // Glyph-join kerning repair using dx = next.x - (prev.x + prev.w)
   return {
     modalFontSize,
-    lines: lines.map((ln) => ({
-      text: ln.parts.join(" ").replace(/\s+/g, " ").trim(),
-      y: ln.y,
-      x: ln.x,
-      fontSize: ln.fontSize,
-      relY: pageHeight > 0 ? 1 - ln.y / pageHeight : 0.5, // 0 = top, 1 = bottom
-    })),
+    lines: lines.map((ln) => {
+      let text = "";
+      let prev = null;
+      for (const it of ln.items) {
+        const piece = it.str;
+        if (!prev) {
+          text = piece.replace(/^\s+/, "");
+        } else {
+          const dx = it.x - (prev.x + prev.w);
+          if (dx < 0.22 * prev.h) {
+            text += piece.replace(/^\s+/, "");
+          } else if (dx > 1.8 * prev.h && hasGridTable) {
+            text += "\t" + piece.replace(/^\s+/, "");
+          } else {
+            text += " " + piece.replace(/^\s+/, "");
+          }
+        }
+        prev = it;
+      }
+      const cleaned = text.replace(/[ ]{2,}/g, " ").trim();
+      return {
+        text: cleaned,
+        y: ln.y,
+        x: ln.x,
+        fontSize: ln.fontSize,
+        relY: pageHeight > 0 ? 1 - ln.y / pageHeight : 0.5, // 0 = top, 1 = bottom
+      };
+    }),
   };
 }
 
@@ -321,7 +363,7 @@ export async function extractPdfText(arrayBuffer) {
     const structured = reconstructStructuredLines(content.items || [], viewport.height || 842);
     rawPages.push({ pageNumber: p, ...structured });
     for (const ln of structured.lines) {
-      if (ln.relY < 0.08 || ln.relY > 0.92) {
+      if (ln.relY < 0.06 || ln.relY > 0.94) {
         const tmpl = maskDigitsTemplate(ln.text);
         if (tmpl) headerFooterCounts.set(tmpl, (headerFooterCounts.get(tmpl) || 0) + 1);
       }
@@ -336,7 +378,7 @@ export async function extractPdfText(arrayBuffer) {
     const bodyLines = [];
     for (const ln of pg.lines) {
       const tmpl = maskDigitsTemplate(ln.text);
-      const isBand = ln.relY < 0.08 || ln.relY > 0.92;
+      const isBand = ln.relY < 0.06 || ln.relY > 0.94;
       const isRepeatingHeader = isBand && (headerFooterCounts.get(tmpl) || 0) >= 3;
       const isPageNum = isBand && /^(?:page\s*)?\d+(?:\s*(?:of|\/)\s*\d+)?$/i.test(ln.text);
       if (isRepeatingHeader || isPageNum) {
