@@ -313,7 +313,7 @@ export function renderRedlineView(container, audit) {
   };
   const coverageBannerHtml = `
     <div class="card" style="margin:12px 0 16px;padding:12px 14px;border-left:3px solid ${cov.unparsed_review_count ? "#b45309" : "#15803d"};background:var(--fog,#f0efec);font-size:0.88rem;">
-      <strong>Coverage (Fail-Closed v${escapeHtml(audit.version || "7.2.0")}):</strong>
+      <strong>Coverage (Fail-Closed):</strong>
       Parsed <strong>${cov.parsed_count} / ${cov.total_reg_sentences}</strong> complete statutory sentences;
       <strong>${cov.unparsed_review_count}</strong> unparsed substantive rule${cov.unparsed_review_count === 1 ? "" : "s"} routed to Manual Review;
       <strong>${cov.pdf_cleaning_count ?? cleaningLog.length}</strong> PDF fragments isolated in Cleaning Log.
