@@ -550,7 +550,7 @@ export async function ingestUploadedFile(file, role = "REGULATION") {
     const warnings = [];
     if (strippedHeaders && strippedHeaders.length) warnings.push(`${strippedHeaders.length} repeating headers/page numbers stripped`);
     if (footnotes && footnotes.length) warnings.push(`${footnotes.length} footnotes quarantined`);
-    return { text, name: file.name, units, filteredUnits, warnings };
+    return { text, name: file.name, units, filteredUnits, warnings, per_page: pageTexts.map((t, idx) => [idx + 1, t]) };
   }
   throw new Error(`LOUD_FAIL: Unsupported format '.${ext}'. Accepted: .pdf, .docx, .txt, .md, .ck`);
 }

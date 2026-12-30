@@ -9,10 +9,10 @@ import {
   runAudit as runRemoteAudit,
   runAuditWithProgress,
   verifyCkCapsule as verifyRemoteCk,
-} from "./api_client.js?v=20261230v750";
+} from "./api_client.js?v=20261230v751";
 import { DEMO_DRAFT_NAME, DEMO_DRAFT_TEXT, DEMO_REGULATION_NAME, DEMO_REGULATION_TEXT } from "./demo_data.js?v=20261222v06";
-import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261230v750";
-import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261229v711";
+import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261230v751";
+import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261230v751";
 import {
   build5ColMappingRows,
   buildProvisoExceptionMap,
@@ -350,11 +350,13 @@ async function handleFileUpload(inputEl, textEl, statusEl, targetKey) {
     if (targetKey === "reg") {
       state.regName = ingested.name;
       state.regSegmented = { units: ingested.units, filteredUnits: ingested.filteredUnits || [] };
+      state.regPerPage = Array.isArray(ingested.per_page) ? ingested.per_page : null;
       state.regCassette = ingested.isCassette ? ingested.cassette : null;
       state.compiledRegCache = state.regCassette || null;
     } else {
       state.draftName = ingested.name;
       state.draftSegmented = { units: ingested.units, filteredUnits: ingested.filteredUnits || [] };
+      state.draftPerPage = Array.isArray(ingested.per_page) ? ingested.per_page : null;
     }
     const skipped = (ingested.filteredUnits || []).length;
     const warnSuffix = (ingested.warnings && ingested.warnings.length) ? ` — Note: ${ingested.warnings.join("; ")}` : "";
@@ -586,6 +588,8 @@ async function executeAudit() {
         cassette: state.regCassette && state.regCassette.schema_version === "6.0" ? state.regCassette : null,
         draft_text: draftText,
         draft_name: state.draftName,
+        reg_per_page: state.regPerPage || null,
+        draft_per_page: state.draftPerPage || null,
       },
       ({ pct, stage, detail }) => {
         showProgress(pct, stage, detail, false, (performance.now() - t0) / 1000);
@@ -612,6 +616,52 @@ async function executeAudit() {
     statGap.textContent = audit.summary.GAP;
     statReview.textContent = audit.summary.REVIEW;
     if (statCleaning) statCleaning.textContent = cleaningCount;
+
+    // v7.5.1 Part 3.6 + 7.3: On-screen SVG Compliance Donut Chart matching PDF 1-for-1
+    const donutEl = document.getElementById("lython-compliance-donut");
+    const legendEl = document.getElementById("donut-legend-strip");
+    if (donutEl) {
+      const sObj = apiRes.summary || {};
+      const aligned = Number(sObj.MATCHED || 0);
+      const conflicts = Number(sObj.CONTRADICTION || 0);
+      const revision = Number(sObj.PARTIAL || 0);
+      const review = Number(sObj.REVIEW || 0);
+      const missing = Number(sObj.GAP || 0);
+      const total = Math.max(1, aligned + conflicts + revision + review + missing);
+      const r = 74;
+      const circ = 2 * Math.PI * r;
+      const slices = [
+        { label: "Aligned", val: aligned, color: "#1E7E34" },
+        { label: "Potential Conflicts", val: conflicts, color: "#9B1C1C" },
+        { label: "Needs Revision", val: revision, color: "#B45309" },
+        { label: "Needs Review", val: review, color: "#475569" },
+        { label: "Missing", val: missing, color: "#CBD5E1" },
+      ];
+      let offset = 0;
+      const arcs = slices
+        .filter((sl) => sl.val > 0)
+        .map((sl) => {
+          const frac = sl.val / total;
+          const dash = frac * circ;
+          const seg = `<circle cx="110" cy="110" r="${r}" fill="none" stroke="${sl.color}" stroke-width="28" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 110 110)" />`;
+          offset += dash;
+          return seg;
+        })
+        .join("");
+      const bgRing = (aligned + conflicts + revision + review + missing === 0)
+        ? `<circle cx="110" cy="110" r="${r}" fill="none" stroke="#CBD5E1" stroke-width="28" />`
+        : "";
+      donutEl.innerHTML = `<svg viewBox="0 0 220 220" width="220" height="220" role="img" aria-label="Compliance breakdown: ${aligned} of ${total} Aligned">${bgRing}${arcs}<circle cx="110" cy="110" r="56" fill="#ffffff" /><text x="110" y="106" text-anchor="middle" font-size="22" font-weight="700" fill="#111827">${aligned}/${total}</text><text x="110" y="128" text-anchor="middle" font-size="13" fill="#4B5563">Aligned</text></svg>`;
+      if (legendEl) {
+        const eb = (apiRes.coverage_report && apiRes.coverage_report.excluded_by_reason) || null;
+        const exclStr = eb
+          ? ` &nbsp;|&nbsp; <strong>Excluded:</strong> ${Number(eb.headings || 0) + Number(eb.definitions || 0) + Number(eb.fragments || 0) + Number(eb.background_and_notes || 0)} (${Number(eb.headings || 0)} headings, ${Number(eb.definitions || 0)} definitions, ${Number(eb.fragments || 0)} fragments, ${Number(eb.background_and_notes || 0)} background/notes)`
+          : "";
+        legendEl.innerHTML = slices
+          .map((sl) => `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;"><span style="width:9px;height:9px;border-radius:2px;background:${sl.color};display:inline-block;"></span>${sl.label}: <strong>${sl.val}</strong></span>`)
+          .join("") + exclStr;
+      }
+    }
 
     if (v62MetaStrip) {
       const bits = [];

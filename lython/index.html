@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="web/css/styles.css?v=20261230v750" />
+  <link rel="stylesheet" href="web/css/styles.css?v=20261230v751" />
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -122,7 +122,7 @@
           <p class="hint" style="margin:6px 0 0;font-size:0.76rem;">
             Windows 10/11 (x64) &middot; Offline pure-Python D0 engine &middot; Direct regulator URL-to-RAM fetch (zero CORS) &middot; Reusable <code>.ck</code> cassettes.
           </p>
-          <p id="exe-sha256-slot" class="mono" style="margin:4px 0 0;font-size:0.72rem;color:var(--muted,#666);">SHA-256: <span id="exe-sha256-value">870cef73635de953bd01f85918055b4f2f23373b5402eb4395fe4402a0ec2927</span> (147.59 MB · v7.5.0 · latest-desktop)</p>
+          <p id="exe-sha256-slot" class="mono" style="margin:4px 0 0;font-size:0.72rem;color:var(--muted,#666);">SHA-256: <span id="exe-sha256-value">3675261d9d8416fb83309d5110dd0270630e34c79a5cc5428e301cb058afb9cc</span> (147.6 MB · v7.5.1 · latest-desktop)</p>
         </div>
       </div>
     </section>
@@ -218,30 +218,36 @@
     <div id="error-banner" class="redline-clause status-GAP hidden" role="alert"></div>
 
     <section id="results-section" class="hidden" aria-live="polite">
-      <div class="summary-grid summary-grid-6">
-        <div class="stat-card contradiction">
-          <div class="stat-label">Contradictions</div>
-          <div id="stat-contradiction" class="stat-value">0</div>
-        </div>
-        <div class="stat-card matched">
-          <div class="stat-label">Aligned</div>
-          <div id="stat-matched" class="stat-value">0</div>
-        </div>
-        <div class="stat-card partial">
-          <div class="stat-label">Needs Revision</div>
-          <div id="stat-partial" class="stat-value">0</div>
-        </div>
-        <div class="stat-card gap">
-          <div class="stat-label">Missing (P1)</div>
-          <div id="stat-gap" class="stat-value">0</div>
-        </div>
-        <div class="stat-card review">
-          <div class="stat-label">Needs Review</div>
-          <div id="stat-review" class="stat-value">0</div>
-        </div>
-        <div class="stat-card cleaning">
-          <div class="stat-label">Cleaning Log</div>
-          <div id="stat-cleaning" class="stat-value">0</div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin-bottom:14px;">
+        <div id="lython-compliance-donut" style="width:220px;height:220px;flex:0 0 220px;display:flex;align-items:center;justify-content:center;" aria-label="Compliance Breakdown Donut Chart"></div>
+        <div style="flex:1 1 320px;min-width:260px;">
+          <div class="summary-grid summary-grid-6">
+            <div class="stat-card contradiction">
+              <div class="stat-label">Potential Conflicts</div>
+              <div id="stat-contradiction" class="stat-value">0</div>
+            </div>
+            <div class="stat-card matched">
+              <div class="stat-label">Aligned</div>
+              <div id="stat-matched" class="stat-value">0</div>
+            </div>
+            <div class="stat-card partial">
+              <div class="stat-label">Needs Revision</div>
+              <div id="stat-partial" class="stat-value">0</div>
+            </div>
+            <div class="stat-card gap">
+              <div class="stat-label">Missing (P1)</div>
+              <div id="stat-gap" class="stat-value">0</div>
+            </div>
+            <div class="stat-card review">
+              <div class="stat-label">Needs Review</div>
+              <div id="stat-review" class="stat-value">0</div>
+            </div>
+            <div class="stat-card cleaning">
+              <div class="stat-label">Cleaning Log</div>
+              <div id="stat-cleaning" class="stat-value">0</div>
+            </div>
+          </div>
+          <div id="donut-legend-strip" class="hint" style="margin:6px 0 0;font-size:0.78rem;"></div>
         </div>
       </div>
 
@@ -359,6 +365,6 @@
       }
     });
   </script>
-  <script type="module" src="web/js/app.js?v=20261230v750"></script>
+  <script type="module" src="web/js/app.js?v=20261230v751"></script>
 </body>
 </html>
