@@ -9,10 +9,10 @@ import {
   runAudit as runRemoteAudit,
   runAuditWithProgress,
   verifyCkCapsule as verifyRemoteCk,
-} from "./api_client.js?v=20261230v751b";
+} from "./api_client.js?v=20261230v760";
 import { DEMO_DRAFT_NAME, DEMO_DRAFT_TEXT, DEMO_REGULATION_NAME, DEMO_REGULATION_TEXT } from "./demo_data.js?v=20261222v06";
-import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261230v751b";
-import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261230v751b";
+import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261230v760";
+import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261230v760";
 import {
   build5ColMappingRows,
   buildProvisoExceptionMap,
@@ -610,70 +610,114 @@ async function executeAudit() {
     const provisoMap = buildProvisoExceptionMap(audit.regulation.units || []);
     const cleaningCount = (audit.regulation.filteredUnits || []).length;
 
-    // v7.5.1: Exclude H02_ORPHAN_* from executive NEEDS REVIEW KPI & donut (keep intact in .ck/CSV ledger).
+    // v7.6.0: 4-slice Draft-Scoped Verdict Donut (from draft_clause_summary), hover tooltip & Circular Coverage card
     const isH02Orphan = (f) => String((f && f.rule_id) || "").startsWith("H02_ORPHAN_") || String((f && f.reg_atom_id) || "") === "H02_ORPHAN";
     const apiFindings = Array.isArray(apiRes.findings) ? apiRes.findings : [];
     const covObj = apiRes.coverage_report || {};
     const sObj = apiRes.summary || {};
+    const dcs = covObj.draft_clause_summary || null;
     const hasBackendH02Split = Object.prototype.hasOwnProperty.call(covObj, "h02_orphan_count");
     const h02OrphanCount = hasBackendH02Split
       ? Number(covObj.h02_orphan_count || 0)
       : apiFindings.filter((f) => f && f.match_status === "REVIEW" && isH02Orphan(f)).length;
-    const execReviewCount = hasBackendH02Split
+    const fallbackReviewExec = hasBackendH02Split
       ? Number(sObj.REVIEW || 0)
       : Math.max(0, Number(sObj.REVIEW || 0) - h02OrphanCount);
-    const reconObj = covObj.reconciliation || {};
-    const iosCount = Number(reconObj.internal_out_of_scope || 0) + (hasBackendH02Split ? 0 : h02OrphanCount);
 
-    statMatched.textContent = audit.summary.MATCHED;
-    statPartial.textContent = audit.summary.PARTIAL;
-    if (statContradiction) statContradiction.textContent = audit.summary.CONTRADICTION;
-    statGap.textContent = audit.summary.GAP;
-    statReview.textContent = execReviewCount;
+    const dcAligned = dcs ? Number(dcs.MATCHED || 0) : Number(sObj.MATCHED || 0);
+    const dcConflicts = dcs ? Number(dcs.CONTRADICTION || 0) : Number(sObj.CONTRADICTION || 0);
+    const dcRevision = dcs ? Number(dcs.PARTIAL || 0) : Number(sObj.PARTIAL || 0);
+    const dcReview = dcs ? Number(dcs.REVIEW || 0) : fallbackReviewExec;
+    const inScopeGaps = dcs ? Number(dcs.in_scope_gaps || 0) : Number(sObj.GAP || 0);
+    const reconObj = covObj.reconciliation || {};
+    const iosCount = dcs
+      ? Number(dcs.internal_out_of_scope || 0)
+      : Number(reconObj.internal_out_of_scope || 0) + (hasBackendH02Split ? 0 : h02OrphanCount);
+
+    statMatched.textContent = dcAligned;
+    statPartial.textContent = dcRevision;
+    if (statContradiction) statContradiction.textContent = dcConflicts;
+    statGap.textContent = inScopeGaps;
+    statReview.textContent = dcReview;
     if (statCleaning) statCleaning.textContent = cleaningCount;
 
-    // v7.5.1 Part 3.6 + 7.3: On-screen SVG Compliance Donut Chart matching PDF 1-for-1
     const donutEl = document.getElementById("lython-compliance-donut");
+    const tooltipEl = document.getElementById("lython-donut-tooltip");
     const legendEl = document.getElementById("donut-legend-strip");
+    const covStripEl = document.getElementById("circular-coverage-strip");
     if (donutEl) {
-      const aligned = Number(sObj.MATCHED || 0);
-      const conflicts = Number(sObj.CONTRADICTION || 0);
-      const revision = Number(sObj.PARTIAL || 0);
-      const review = execReviewCount;
-      const missing = Number(sObj.GAP || 0);
-      const total = Math.max(1, aligned + conflicts + revision + review + missing);
+      const total = Math.max(1, dcAligned + dcConflicts + dcRevision + dcReview);
+      const topIdsMap = (dcs && dcs.top_clause_ids) || {};
       const r = 74;
       const circ = 2 * Math.PI * r;
       const slices = [
-        { label: "Aligned", val: aligned, color: "#1E7E34" },
-        { label: "Potential Conflicts", val: conflicts, color: "#9B1C1C" },
-        { label: "Needs Revision", val: revision, color: "#B45309" },
-        { label: "Needs Review", val: review, color: "#475569" },
-        { label: "Missing", val: missing, color: "#CBD5E1" },
+        { key: "MATCHED", label: "Aligned", val: dcAligned, color: "#1E7E34" },
+        { key: "CONTRADICTION", label: "Potential Conflicts", val: dcConflicts, color: "#9B1C1C" },
+        { key: "PARTIAL", label: "Needs Revision", val: dcRevision, color: "#B45309" },
+        { key: "REVIEW", label: "Needs Review", val: dcReview, color: "#475569" },
       ];
       let offset = 0;
       const arcs = slices
         .filter((sl) => sl.val > 0)
         .map((sl) => {
           const frac = sl.val / total;
+          const pct = (frac * 100).toFixed(1);
           const dash = frac * circ;
-          const seg = `<circle cx="110" cy="110" r="${r}" fill="none" stroke="${sl.color}" stroke-width="28" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 110 110)" />`;
+          const ids = Array.isArray(topIdsMap[sl.key]) && topIdsMap[sl.key].length ? topIdsMap[sl.key].slice(0, 6).join(", ") : "";
+          const tipText = `${sl.label}: ${sl.val} (${pct}%)${ids ? ` — ${ids}` : ""}`;
+          const seg = `<circle class="donut-slice" cx="110" cy="110" r="${r}" fill="none" stroke="${sl.color}" stroke-width="28" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 110 110)" style="cursor:pointer;" data-label="${escHtmlLocal(sl.label)}" data-count="${sl.val}" data-pct="${pct}" data-ids="${escHtmlLocal(ids)}"><title>${escHtmlLocal(tipText)}</title></circle>`;
           offset += dash;
           return seg;
         })
         .join("");
-      const bgRing = (aligned + conflicts + revision + review + missing === 0)
+      const bgRing = (dcAligned + dcConflicts + dcRevision + dcReview === 0)
         ? `<circle cx="110" cy="110" r="${r}" fill="none" stroke="#CBD5E1" stroke-width="28" />`
         : "";
-      donutEl.innerHTML = `<svg viewBox="0 0 220 220" width="220" height="220" role="img" aria-label="Compliance breakdown: ${aligned} of ${total} Aligned">${bgRing}${arcs}<circle cx="110" cy="110" r="56" fill="#ffffff" /><text x="110" y="106" text-anchor="middle" font-size="22" font-weight="700" fill="#111827">${aligned}/${total}</text><text x="110" y="128" text-anchor="middle" font-size="13" fill="#4B5563">Aligned</text></svg>`;
+      donutEl.innerHTML = `<svg viewBox="0 0 220 220" width="220" height="220" role="img" aria-label="Draft verdict breakdown: ${dcAligned} of ${total} Aligned">${bgRing}${arcs}<circle cx="110" cy="110" r="56" fill="#ffffff" /><text x="110" y="106" text-anchor="middle" font-size="22" font-weight="700" fill="#111827">${dcAligned}/${total}</text><text x="110" y="128" text-anchor="middle" font-size="13" fill="#4B5563">Aligned</text></svg>`;
+
+      if (tooltipEl) {
+        donutEl.querySelectorAll(".donut-slice").forEach((el) => {
+          el.addEventListener("mouseenter", () => {
+            const lbl = el.getAttribute("data-label") || "";
+            const cnt = el.getAttribute("data-count") || "0";
+            const pct = el.getAttribute("data-pct") || "0";
+            const ids = el.getAttribute("data-ids") || "";
+            tooltipEl.innerHTML = `<strong>${escHtmlLocal(lbl)}</strong>: ${cnt} draft clause(s) (${pct}%)${ids ? `<div style="margin-top:3px;color:#d1d5db;font-size:0.7rem;">Top IDs: ${escHtmlLocal(ids)}</div>` : ""}`;
+            tooltipEl.style.display = "block";
+          });
+          el.addEventListener("mousemove", (ev) => {
+            tooltipEl.style.left = `${ev.clientX + 12}px`;
+            tooltipEl.style.top = `${ev.clientY + 12}px`;
+          });
+          el.addEventListener("mouseleave", () => {
+            tooltipEl.style.display = "none";
+          });
+        });
+      }
+
       if (legendEl) {
         const eb = covObj.excluded_by_reason || null;
         const exclStr = eb
-          ? ` &nbsp;|&nbsp; <strong>Excluded:</strong> ${Number(eb.headings || 0) + Number(eb.definitions || 0) + Number(eb.fragments || 0) + Number(eb.background_and_notes || 0)} (${Number(eb.headings || 0)} headings, ${Number(eb.definitions || 0)} definitions, ${Number(eb.fragments || 0)} fragments, ${Number(eb.background_and_notes || 0)} background/notes)`
+          ? ` &nbsp;|&nbsp; <strong>Excluded:</strong> ${Number(eb.headings || 0) + Number(eb.definitions || 0) + Number(eb.fragments || 0) + Number(eb.background_and_notes || 0)}`
           : "";
         legendEl.innerHTML = slices
           .map((sl) => `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;"><span style="width:9px;height:9px;border-radius:2px;background:${sl.color};display:inline-block;"></span>${sl.label}: <strong>${sl.val}</strong></span>`)
-          .join("") + ` &nbsp;|&nbsp; <strong>Internal / Out of Scope:</strong> ${iosCount}` + exclStr;
+          .join("") + ` &nbsp;|&nbsp; <strong>In-Scope Gaps:</strong> ${inScopeGaps} &nbsp;|&nbsp; <strong>Internal / Draft-Only:</strong> ${iosCount}` + exclStr;
+      }
+
+      if (covStripEl) {
+        const covChaps = (dcs && dcs.covered_circular_chapters) || {};
+        const unmChaps = (dcs && (dcs.unmatched_circular_chapters || dcs.out_of_scope_circular_chapters)) || {};
+        const covEntries = Object.entries(covChaps);
+        const unmEntries = Object.entries(unmChaps);
+        if (covEntries.length || unmEntries.length) {
+          const covHtml = covEntries.slice(0, 4).map(([k, v]) => `${escHtmlLocal(k)} (${Number((v && v.in_scope_gaps) || 0)} in-scope gaps)`).join(", ") + (covEntries.length > 4 ? ` (+${covEntries.length - 4} more)` : "");
+          const unmHtml = unmEntries.slice(0, 4).map(([k, v]) => `${escHtmlLocal(k)} (${Number(v || 0)})`).join(", ") + (unmEntries.length > 4 ? ` (+${unmEntries.length - 4} more)` : "");
+          covStripEl.innerHTML = `<div><strong>Circular Chapters Matched:</strong> ${covEntries.length ? covHtml : "None"}</div><div style="margin-top:3px;"><strong>Circular Chapters Not Covered:</strong> ${unmEntries.length ? unmHtml : "None"}</div>`;
+          covStripEl.style.display = "block";
+        } else {
+          covStripEl.style.display = "none";
+        }
       }
     }
 
