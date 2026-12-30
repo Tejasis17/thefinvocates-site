@@ -9,10 +9,10 @@ import {
   runAudit as runRemoteAudit,
   runAuditWithProgress,
   verifyCkCapsule as verifyRemoteCk,
-} from "./api_client.js?v=20261230v751";
+} from "./api_client.js?v=20261230v751b";
 import { DEMO_DRAFT_NAME, DEMO_DRAFT_TEXT, DEMO_REGULATION_NAME, DEMO_REGULATION_TEXT } from "./demo_data.js?v=20261222v06";
-import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261230v751";
-import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261230v751";
+import { renderIrInspector, renderLedgerView, renderMatrixTable, renderRedlineView } from "./redliner.js?v=20261230v751b";
+import { fetchCircularFromUrl, ingestUploadedFile } from "./vendor_loader.js?v=20261230v751b";
 import {
   build5ColMappingRows,
   buildProvisoExceptionMap,
@@ -610,22 +610,36 @@ async function executeAudit() {
     const provisoMap = buildProvisoExceptionMap(audit.regulation.units || []);
     const cleaningCount = (audit.regulation.filteredUnits || []).length;
 
+    // v7.5.1: Exclude H02_ORPHAN_* from executive NEEDS REVIEW KPI & donut (keep intact in .ck/CSV ledger).
+    const isH02Orphan = (f) => String((f && f.rule_id) || "").startsWith("H02_ORPHAN_") || String((f && f.reg_atom_id) || "") === "H02_ORPHAN";
+    const apiFindings = Array.isArray(apiRes.findings) ? apiRes.findings : [];
+    const covObj = apiRes.coverage_report || {};
+    const sObj = apiRes.summary || {};
+    const hasBackendH02Split = Object.prototype.hasOwnProperty.call(covObj, "h02_orphan_count");
+    const h02OrphanCount = hasBackendH02Split
+      ? Number(covObj.h02_orphan_count || 0)
+      : apiFindings.filter((f) => f && f.match_status === "REVIEW" && isH02Orphan(f)).length;
+    const execReviewCount = hasBackendH02Split
+      ? Number(sObj.REVIEW || 0)
+      : Math.max(0, Number(sObj.REVIEW || 0) - h02OrphanCount);
+    const reconObj = covObj.reconciliation || {};
+    const iosCount = Number(reconObj.internal_out_of_scope || 0) + (hasBackendH02Split ? 0 : h02OrphanCount);
+
     statMatched.textContent = audit.summary.MATCHED;
     statPartial.textContent = audit.summary.PARTIAL;
     if (statContradiction) statContradiction.textContent = audit.summary.CONTRADICTION;
     statGap.textContent = audit.summary.GAP;
-    statReview.textContent = audit.summary.REVIEW;
+    statReview.textContent = execReviewCount;
     if (statCleaning) statCleaning.textContent = cleaningCount;
 
     // v7.5.1 Part 3.6 + 7.3: On-screen SVG Compliance Donut Chart matching PDF 1-for-1
     const donutEl = document.getElementById("lython-compliance-donut");
     const legendEl = document.getElementById("donut-legend-strip");
     if (donutEl) {
-      const sObj = apiRes.summary || {};
       const aligned = Number(sObj.MATCHED || 0);
       const conflicts = Number(sObj.CONTRADICTION || 0);
       const revision = Number(sObj.PARTIAL || 0);
-      const review = Number(sObj.REVIEW || 0);
+      const review = execReviewCount;
       const missing = Number(sObj.GAP || 0);
       const total = Math.max(1, aligned + conflicts + revision + review + missing);
       const r = 74;
@@ -653,13 +667,13 @@ async function executeAudit() {
         : "";
       donutEl.innerHTML = `<svg viewBox="0 0 220 220" width="220" height="220" role="img" aria-label="Compliance breakdown: ${aligned} of ${total} Aligned">${bgRing}${arcs}<circle cx="110" cy="110" r="56" fill="#ffffff" /><text x="110" y="106" text-anchor="middle" font-size="22" font-weight="700" fill="#111827">${aligned}/${total}</text><text x="110" y="128" text-anchor="middle" font-size="13" fill="#4B5563">Aligned</text></svg>`;
       if (legendEl) {
-        const eb = (apiRes.coverage_report && apiRes.coverage_report.excluded_by_reason) || null;
+        const eb = covObj.excluded_by_reason || null;
         const exclStr = eb
           ? ` &nbsp;|&nbsp; <strong>Excluded:</strong> ${Number(eb.headings || 0) + Number(eb.definitions || 0) + Number(eb.fragments || 0) + Number(eb.background_and_notes || 0)} (${Number(eb.headings || 0)} headings, ${Number(eb.definitions || 0)} definitions, ${Number(eb.fragments || 0)} fragments, ${Number(eb.background_and_notes || 0)} background/notes)`
           : "";
         legendEl.innerHTML = slices
           .map((sl) => `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;"><span style="width:9px;height:9px;border-radius:2px;background:${sl.color};display:inline-block;"></span>${sl.label}: <strong>${sl.val}</strong></span>`)
-          .join("") + exclStr;
+          .join("") + ` &nbsp;|&nbsp; <strong>Internal / Out of Scope:</strong> ${iosCount}` + exclStr;
       }
     }
 
