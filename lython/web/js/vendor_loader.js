@@ -302,7 +302,7 @@ function reconstructStructuredLines(items, pageHeight) {
           text = piece.replace(/^\s+/, "");
         } else {
           const dx = it.x - (prev.x + prev.w);
-          if (dx < 0.22 * prev.h) {
+          if (dx < 0.10 * prev.h) {
             text += piece.replace(/^\s+/, "");
           } else if (dx > 1.8 * prev.h && hasGridTable) {
             text += "\t" + piece.replace(/^\s+/, "");
