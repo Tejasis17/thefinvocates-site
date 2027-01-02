@@ -68,15 +68,54 @@ function plainExplanation(r) {
   if (/^CONTRADICTION\s*\[[^\]]*\]:\s*Formal\s+conflict\s+proven\s+by\s+exact\s+constraint\s+check:/i.test(raw)) {
     return "Potential conflict identified between the draft clause and the Governing Direction.";
   }
+  if (/MODALITY_DOWNGRADE/i.test(raw)) {
+    return "Governing Direction is MANDATORY, but the draft weakens it to PERMITTED.";
+  }
+  if (/MODALITY_SOFTENING/i.test(raw)) {
+    return "Governing Direction is MANDATORY, but the draft softens it to RECOMMENDED.";
+  }
+  if (/GOVERNANCE_RANK_DOWNGRADE|REG_MIN_RANK_/i.test(raw)) {
+    return "Draft delegates authority below the level required by the Governing Direction.";
+  }
+  if (/DURATION_BREACH|BPS_BREACH|BOUND_DIRECTION_VIOLATION|THRESHOLD_BREACH/i.test(raw)) {
+    const md = raw.match(/Draft\s*\(([^)]+)\)/i);
+    const mr = raw.match(/(?:statute|Governing Direction)\s*\(([^)]+)\)/i);
+    if (md && mr) {
+      return `Draft threshold/bound (${md[1]}) does not meet the Governing Direction (${mr[1]}).`;
+    }
+    return "Draft numeric bound or threshold conflicts with the Governing Direction.";
+  }
+  if (/\bH09\b|QUALIFIER_OMITTED/i.test(raw)) {
+    return "Draft omits a mandatory restrictor or qualifier from the Governing Direction.";
+  }
+  if (/\bH08\b|QUANTIFIER_WEAKENED/i.test(raw)) {
+    return "Draft narrows universal applicability required by the Governing Direction.";
+  }
+  if (/\bH17\b|SCOPE_NARROWED/i.test(raw)) {
+    return "Draft adds an unapproved narrowing qualifier beyond the Governing Direction scope.";
+  }
+  if (/\bH07\b|DISCRETIONARY_HEDGE/i.test(raw)) {
+    return "Draft adds discretionary hedging language that weakens a mandatory duty.";
+  }
   if (/^CONTRADICTION\s*\[[^\]]+\]:/i.test(raw)) {
     return raw
+      .split(/\r?\n\s*(?:Clause|Against|Difference|Grade|Query)\s*:/i)[0]
       .replace(/^CONTRADICTION\s*\[[^\]]+\]:\s*/i, "")
-      .replace(/\bFormal\s+conflict\s+proven\b/gi, "Potential conflict identified");
+      .replace(/\[[^\]]*\]/g, "")
+      .replace(/\b(?:P\d+\.S\d+|ACT_[A-Z_]+|H\d{2}|V5_FUNNEL_\d+|REG_[A-Z0-9_]+|DRAFT_[A-Z0-9_]+)\b/g, "")
+      .replace(/\bFormal\s+conflict\s+proven\b/gi, "Potential conflict identified")
+      .replace(/\s{2,}/g, " ")
+      .trim();
   }
   if (/^CONTRADICTION:/i.test(raw)) {
     return raw
+      .split(/\r?\n\s*(?:Clause|Against|Difference|Grade|Query)\s*:/i)[0]
       .replace(/^CONTRADICTION:\s*/i, "")
-      .replace(/\bFormal\s+conflict\s+proven\b/gi, "Potential conflict identified");
+      .replace(/\[[^\]]*\]/g, "")
+      .replace(/\b(?:P\d+\.S\d+|ACT_[A-Z_]+|H\d{2}|V5_FUNNEL_\d+|REG_[A-Z0-9_]+|DRAFT_[A-Z0-9_]+)\b/g, "")
+      .replace(/\bFormal\s+conflict\s+proven\b/gi, "Potential conflict identified")
+      .replace(/\s{2,}/g, " ")
+      .trim();
   }
   if (/^PINNED_CITATION:/i.test(raw)) {
     return raw.replace(/^PINNED_CITATION:\s*/i, "");
