@@ -1522,13 +1522,16 @@ details.severity-drawer > summary .sev-count {
   color: var(--ash);
 }
 .donut-hero-wrap {
-  width: 260px;
-  height: 260px;
-  margin: 8px auto 20px;
+  width: 100%;
+  max-width: 520px;
+  min-height: 210px;
+  height: auto;
+  margin: 12px auto 24px;
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
+  overflow: visible;
 }
 .donut-tooltip {
   position: fixed;

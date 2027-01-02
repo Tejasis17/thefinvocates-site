@@ -341,7 +341,6 @@ function showError(msg) {
   if (!errorBanner) return;
   errorBanner.textContent = msg;
   errorBanner.classList.remove("hidden");
-  errorBanner.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function clearError() {
@@ -460,6 +459,7 @@ if (regTextEl) {
 }
 
 let liveDebounceTimer = null;
+let lastRenderedAuditHash = "";
 if (draftTextEl) draftTextEl.addEventListener("input", () => {
   state.draftSegmented = null;
   if (!draftTextEl.value.trim()) setParseIndicator(draftParseEl, "idle");
@@ -697,6 +697,10 @@ async function executeAudit() {
       unitSubEl.textContent = `${dcTotal} draft clauses evaluated (${svoTotal.toLocaleString()} SVO checks verified)`;
     }
 
+    const renderSig = String((covObj && covObj.findings_sha256) || (audit.ledger && audit.ledger.findings_sha256) || "");
+    if (renderSig && renderSig === lastRenderedAuditHash && resultsSection && !resultsSection.classList.contains("hidden")) {
+      return;
+    }
     const donutEl = document.getElementById("lython-compliance-donut");
     const tooltipEl = document.getElementById("lython-donut-tooltip");
     const legendEl = document.getElementById("donut-legend-strip");
@@ -704,7 +708,7 @@ async function executeAudit() {
     if (donutEl) {
       const total = Math.max(1, dcTotal);
       const topIdsMap = (dcs && dcs.top_clause_ids) || {};
-      const r = 90;
+      const r = 84;
       const circ = 2 * Math.PI * r;
       const slices = [
         { key: "MATCHED", label: "Aligned", val: dcAligned, color: "#1E7E34" },
@@ -721,17 +725,17 @@ async function executeAudit() {
           const dash = frac * circ;
           const ids = Array.isArray(topIdsMap[sl.key]) && topIdsMap[sl.key].length ? topIdsMap[sl.key].slice(0, 6).join(", ") : "";
           const tipText = `${sl.label}: ${sl.val} (${pct}%)${ids ? ` — ${ids}` : ""}`;
-          const seg = `<circle class="donut-slice" cx="130" cy="130" r="${r}" fill="none" stroke="${sl.color}" stroke-width="32" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 130 130)" style="cursor:pointer;" data-label="${escHtmlLocal(sl.label)}" data-count="${sl.val}" data-pct="${pct}" data-ids="${escHtmlLocal(ids)}"><title>${escHtmlLocal(tipText)}</title></circle>`;
+          const seg = `<circle class="donut-slice" cx="110" cy="110" r="${r}" fill="none" stroke="${sl.color}" stroke-width="26" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 110 110)" style="cursor:pointer;" data-label="${escHtmlLocal(sl.label)}" data-count="${sl.val}" data-pct="${pct}" data-ids="${escHtmlLocal(ids)}"><title>${escHtmlLocal(tipText)}</title></circle>`;
           offset += dash;
           return seg;
         })
         .join("");
       const bgRing = (dcTotal === 0)
-        ? `<circle cx="130" cy="130" r="${r}" fill="none" stroke="#E5E5E3" stroke-width="32" />`
+        ? `<circle cx="110" cy="110" r="${r}" fill="none" stroke="#E5E5E3" stroke-width="26" />`
         : "";
-      const draftSvg = `<svg viewBox="0 0 260 280" style="width:100%;max-width:220px;max-height:220px;height:auto;display:block;margin:0 auto;" role="img" aria-label="Draft Accuracy: ${dcAligned} of ${total} Aligned">${bgRing}${arcs}<circle cx="130" cy="130" r="70" fill="#FFFFFF" /><text x="130" y="125" text-anchor="middle" font-family="Lora, Georgia, serif" font-size="28" font-weight="700" fill="#171614">${dcAligned}/${total}</text><text x="130" y="149" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" fill="#615c55">Aligned</text><text x="130" y="268" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="600" fill="#171614">Draft Accuracy</text></svg>`;
+      const draftSvg = `<div style="display:flex;flex-direction:column;align-items:center;gap:8px;"><svg viewBox="0 0 220 220" style="width:168px;height:168px;max-height:none;flex-shrink:0;display:block;margin:0 auto;" role="img" aria-label="Draft Accuracy: ${dcAligned} of ${total} Aligned">${bgRing}${arcs}<circle cx="110" cy="110" r="62" fill="#FFFFFF" /><text x="110" y="108" text-anchor="middle" font-family="Lora, Georgia, serif" font-size="36" font-weight="700" fill="#171614">${dcAligned}/${total}</text><text x="110" y="134" text-anchor="middle" font-family="Inter, sans-serif" font-size="16" fill="#615c55">Aligned</text></svg><div style="font-family:Inter,sans-serif;font-size:0.84rem;font-weight:600;color:#171614;line-height:1.2;">Draft Accuracy</div></div>`;
 
-      // v8.2.0 Part 5.2: Second side-by-side gauge — Circular Coverage
+      // v8.2.0 Part 5.2 + v8.3.2: Second side-by-side gauge — Circular Coverage (168x168 crisp)
       const alCirc = (covObj.accounting_ledger && covObj.accounting_ledger.circular) || null;
       let covSvg = "";
       if (alCirc) {
@@ -751,16 +755,16 @@ async function executeAudit() {
             const frac = sl.val / cTot;
             const pct = (frac * 100).toFixed(1);
             const dash = frac * circ;
-            const seg = `<circle class="donut-slice" cx="130" cy="130" r="${r}" fill="none" stroke="${sl.color}" stroke-width="32" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-cOff).toFixed(2)}" transform="rotate(-90 130 130)" style="cursor:pointer;" data-label="${escHtmlLocal(sl.label)}" data-count="${sl.val}" data-pct="${pct}" data-ids=""><title>${escHtmlLocal(`${sl.label}: ${sl.val} (${pct}%)`)}</title></circle>`;
+            const seg = `<circle class="donut-slice" cx="110" cy="110" r="${r}" fill="none" stroke="${sl.color}" stroke-width="26" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-cOff).toFixed(2)}" transform="rotate(-90 110 110)" style="cursor:pointer;" data-label="${escHtmlLocal(sl.label)}" data-count="${sl.val}" data-pct="${pct}" data-ids=""><title>${escHtmlLocal(`${sl.label}: ${sl.val} (${pct}%)`)}</title></circle>`;
             cOff += dash;
             return seg;
           })
           .join("");
-        const cBg = (cCov + cBoard + cSop === 0) ? `<circle cx="130" cy="130" r="${r}" fill="none" stroke="#E5E5E3" stroke-width="32" />` : "";
-        covSvg = `<svg viewBox="0 0 260 280" style="width:100%;max-width:220px;max-height:220px;height:auto;display:block;margin:0 auto;" role="img" aria-label="Circular Coverage: ${cCov} of ${cTot} Covered">${cBg}${cArcs}<circle cx="130" cy="130" r="70" fill="#FFFFFF" /><text x="130" y="125" text-anchor="middle" font-family="Lora, Georgia, serif" font-size="28" font-weight="700" fill="#171614">${cCov}/${cTot}</text><text x="130" y="149" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" fill="#615c55">Covered</text><text x="130" y="268" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="600" fill="#171614">Circular Coverage</text></svg>`;
+        const cBg = (cCov + cBoard + cSop === 0) ? `<circle cx="110" cy="110" r="${r}" fill="none" stroke="#E5E5E3" stroke-width="26" />` : "";
+        covSvg = `<div style="display:flex;flex-direction:column;align-items:center;gap:8px;"><svg viewBox="0 0 220 220" style="width:168px;height:168px;max-height:none;flex-shrink:0;display:block;margin:0 auto;" role="img" aria-label="Circular Coverage: ${cCov} of ${cTot} Covered">${cBg}${cArcs}<circle cx="110" cy="110" r="62" fill="#FFFFFF" /><text x="110" y="108" text-anchor="middle" font-family="Lora, Georgia, serif" font-size="36" font-weight="700" fill="#171614">${cCov}/${cTot}</text><text x="110" y="134" text-anchor="middle" font-family="Inter, sans-serif" font-size="16" fill="#615c55">Covered</text></svg><div style="font-family:Inter,sans-serif;font-size:0.84rem;font-weight:600;color:#171614;line-height:1.2;">Circular Coverage</div></div>`;
       }
       donutEl.innerHTML = covSvg
-        ? `<div class="dual-gauge-row" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:center;overflow:visible;margin-bottom:16px;max-width:520px;margin-left:auto;margin-right:auto;">${draftSvg}${covSvg}</div>`
+        ? `<div class="dual-gauge-row" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:center;justify-items:center;margin-bottom:20px;overflow:visible;width:100%;max-width:520px;margin-left:auto;margin-right:auto;">${draftSvg}${covSvg}</div>`
         : draftSvg;
 
       if (tooltipEl) {
@@ -842,7 +846,7 @@ async function executeAudit() {
     [dlWordBtn, dl5ColCsvBtn, dlCsvBtn, dlRegCkBtn, dlDraftCkBtn, dlLedgerBtn, printBtn].forEach((b) => {
       if (b) b.disabled = false;
     });
-    if (resultsSection) resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (renderSig) lastRenderedAuditHash = renderSig;
   } catch (err) {
     hideProgress();
     renderEngineStatus(getActiveEngine());
@@ -852,6 +856,10 @@ async function executeAudit() {
       showError(`LOUD_FAIL: Audit could not complete — ${err.message || String(err)}`);
     }
   } finally {
+    if (liveDebounceTimer) {
+      clearTimeout(liveDebounceTimer);
+      liveDebounceTimer = null;
+    }
     activeAuditCancel = null;
     if (cancelAuditBtn) cancelAuditBtn.classList.add("hidden");
     if (runAuditBtn) {
@@ -1035,7 +1043,7 @@ tabBtns.forEach((btn, idx) => {
     if (nextIdx !== -1) {
       e.preventDefault();
       activateTab(tabBtns[nextIdx]);
-      tabBtns[nextIdx].focus();
+      tabBtns[nextIdx].focus({ preventScroll: true });
     }
   });
 });
